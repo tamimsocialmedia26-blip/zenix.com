@@ -1,1 +1,97 @@
+name: Build ZENIX Universal Android APK (all ABIs)
 
+# Universal APK: arm64-v8a + armeabi-v7a + x86_64 + x86 — jekono phone/emulator-e chole.
+# Chalate: repo-r Actions tab -> "Build ZENIX Universal Android APK (all ABIs)" -> Run workflow.
+# Repo-r root-e zenix_engine_rebrand.patch (v2) file ta thakte hobe.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-universal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+
+    steps:
+      - name: Checkout this repo (holds the ZENIX patch)
+        uses: actions/checkout@v4
+
+      - name: Checkout Godot 4.8-stable
+        uses: actions/checkout@v4
+        with:
+          repository: godotengine/godot
+          ref: 4.8-stable
+          submodules: recursive
+          path: godot
+
+      - name: Apply the ZENIX rebrand patch
+        run: git -C godot apply --binary "$GITHUB_WORKSPACE/zenix_engine_rebrand.patch"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install SCons
+        run: python -m pip install scons
+
+      - name: Build the editor core for every ABI
+        working-directory: godot
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          for ARCH in arm64 arm32 x86_64 x86_32; do
+            echo "=== editor $ARCH ==="
+            scons platform=android target=editor arch=$ARCH \
+              production=yes optimize=size use_lto=yes debug_symbols=no \
+              module_text_server_fb_enabled=yes \
+              module_webxr_enabled=no module_visionos_xr_enabled=no \
+              -j"$(nproc)"
+          done
+
+      - name: Build the universal editor APK
+        working-directory: godot/platform/android/java
+        run: |
+          chmod +x gradlew
+          ./gradlew generateGodotEditor --no-daemon
+
+      - name: Build the export templates for every ABI
+        working-directory: godot
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          for ARCH in arm64 arm32 x86_64 x86_32; do
+            echo "=== template $ARCH ==="
+            scons platform=android target=template_release arch=$ARCH \
+              production=yes optimize=size use_lto=yes debug_symbols=no \
+              module_webxr_enabled=no module_visionos_xr_enabled=no \
+              -j"$(nproc)"
+          done
+
+      - name: Build the template APKs
+        working-directory: godot/platform/android/java
+        run: ./gradlew generateGodotTemplates --no-daemon
+
+      - name: Upload the universal editor APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: zenix-android-editor-universal-apk
+          path: |
+            godot/bin/android_editor_builds/*.apk
+            godot/platform/android/java/editor/build/outputs/apk/**/*.apk
+
+      - name: Upload the universal export templates
+        uses: actions/upload-artifact@v4
+        with:
+          name: zenix-android-templates-universal
+          path: |
+            godot/bin/*.apk
+            godot/bin/*.zip
