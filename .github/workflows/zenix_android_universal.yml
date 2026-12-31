@@ -51,6 +51,7 @@ jobs:
             echo "=== editor $ARCH ==="
             scons platform=android target=editor arch=$ARCH \
               production=yes optimize=size use_lto=yes debug_symbols=no \
+              swappy=no accesskit=no \
               module_text_server_fb_enabled=yes \
               module_webxr_enabled=no module_visionos_xr_enabled=no \
               -j"$(nproc)"
@@ -72,6 +73,7 @@ jobs:
             echo "=== template $ARCH ==="
             scons platform=android target=template_release arch=$ARCH \
               production=yes optimize=size use_lto=yes debug_symbols=no \
+              swappy=no accesskit=no \
               module_webxr_enabled=no module_visionos_xr_enabled=no \
               -j"$(nproc)"
           done
