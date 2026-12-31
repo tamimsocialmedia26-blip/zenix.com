@@ -1,4 +1,4 @@
-name: Build ZENIX Universal Android APK (all ABIs)
+name: Build ZENIX v1.0-stable Android APK (universal)
 
 # Universal APK: arm64-v8a + armeabi-v7a + x86_64 + x86 — jekono phone/emulator-e chole.
 # Chalate: repo-r Actions tab -> "Build ZENIX Universal Android APK (all ABIs)" -> Run workflow.
@@ -10,17 +10,19 @@ on:
 jobs:
   build-universal:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 350
 
     steps:
       - name: Checkout this repo (holds the ZENIX patch)
         uses: actions/checkout@v4
 
-      - name: Checkout Godot 4.8-stable
+      - name: Checkout Godot 4.9 (master)
         uses: actions/checkout@v4
         with:
           repository: godotengine/godot
-          ref: 4.8-stable
+          ref: master
           submodules: recursive
           path: godot
 
@@ -97,3 +99,14 @@ jobs:
           path: |
             godot/bin/*.apk
             godot/bin/*.zip
+
+      - name: Publish a public GitHub Release with the APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0-stable-r${{ github.run_number }}"
+          gh release create "$TAG" \
+            godot/bin/android_editor_builds/*.apk \
+            --title "ZENIX Engine v1.0-stable (universal APK) - $TAG" \
+            --notes "ZENIX Engine v1.0-stable universal editor APK. ABI: arm64-v8a, armeabi-v7a, x86_64, x86. Build: ${{ github.sha }}" \
+            --repo "$GITHUB_REPOSITORY"
