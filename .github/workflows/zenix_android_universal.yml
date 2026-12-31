@@ -98,7 +98,6 @@ jobs:
           name: zenix-android-templates-universal
           path: |
             godot/bin/*.apk
-            godot/bin/*.zip
 
       - name: Publish a public GitHub Release with the APK
         env:
