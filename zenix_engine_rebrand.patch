@@ -22467,7 +22467,7 @@ index 00000000..593a1ae4
 +// Turns .zen source code into GDScript source code.
 +String zen_transpile_source(const String &p_source);
 diff --git a/platform/android/java/editor/build.gradle b/platform/android/java/editor/build.gradle
-index 68c251c1..34e695c0 100644
+index 68c251c1..8dbf5050 100644
 --- a/platform/android/java/editor/build.gradle
 +++ b/platform/android/java/editor/build.gradle
 @@ -86,7 +86,7 @@ android {
@@ -22488,17 +22488,6 @@ index 68c251c1..34e695c0 100644
              signingConfig = signingConfigs.debug
          }
  
-@@ -168,6 +168,10 @@ android {
-                 keepDebugSymbols += '**/*.so'
-             }
-         }
-+        // ZENIX: compress the native libraries inside the APK (much smaller file).
-+        jniLibs {
-+            useLegacyPackaging = true
-+        }
-     }
- 
-     flavorDimensions = ["android_distribution"]
 diff --git a/platform/android/java/editor/src/main/AndroidManifest.xml b/platform/android/java/editor/src/main/AndroidManifest.xml
 index 56915acc..3d7ab2d3 100644
 --- a/platform/android/java/editor/src/main/AndroidManifest.xml
@@ -29092,7 +29081,7 @@ index 9fc6102a..a8caa449 100644
  	GLOBAL_DEF(PropertyInfo(Variant::INT, "rendering/camera/depth_of_field/depth_of_field_bokeh_shape", PROPERTY_HINT_ENUM, "Box (Fast),Hexagon (Average),Circle (Slowest)"), 1);
  	GLOBAL_DEF(PropertyInfo(Variant::INT, "rendering/camera/depth_of_field/depth_of_field_bokeh_quality", PROPERTY_HINT_ENUM, "Very Low (Fastest),Low (Fast),Medium (Average),High (Slow)"), 1);
 diff --git a/version.py b/version.py
-index deccb768..654e36de 100644
+index deccb768..4528f457 100644
 --- a/version.py
 +++ b/version.py
 @@ -1,9 +1,9 @@
@@ -29100,13 +29089,14 @@ index deccb768..654e36de 100644
 -name = "Godot Engine"
 -major = 4
 -minor = 9
+-patch = 0
+-status = "dev"
 +short_name = "zenix"
 +name = "ZENIX Engine"
 +major = 1
 +minor = 0
- patch = 0
--status = "dev"
-+status = "stable"
++patch = 1
++status = "beta"
  module_config = ""
  website = "https://godotengine.org"
  docs = "latest"
