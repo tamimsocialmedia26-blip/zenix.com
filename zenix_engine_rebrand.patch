@@ -17,6 +17,88 @@ index 517dcfba..e2e073c7 100644
  		}
  
  		tooltip += "\n";
+diff --git a/editor/audio/editor_audio_buses.cpp b/editor/audio/editor_audio_buses.cpp
+index 79f2daa4..a0609f19 100644
+--- a/editor/audio/editor_audio_buses.cpp
++++ b/editor/audio/editor_audio_buses.cpp
+@@ -32,12 +32,14 @@
+ 
+ #include "core/config/project_settings.h"
+ #include "core/input/input.h"
++#include "core/io/dir_access.h"
+ #include "core/io/resource_loader.h"
+ #include "core/io/resource_saver.h"
+ #include "core/object/callable_mp.h"
+ #include "core/object/class_db.h"
+ #include "core/os/keyboard.h"
+ #include "editor/docks/editor_dock_manager.h"
++#include "editor/file_system/editor_file_system.h"
+ #include "editor/docks/filesystem_dock.h"
+ #include "editor/editor_node.h"
+ #include "editor/editor_string_names.h"
+@@ -1357,6 +1359,25 @@ void EditorAudioBuses::_notification(int p_what) {
+ 	}
+ }
+ 
++void EditorAudioBuses::_zenix_upload_audio() {
++	EditorFileDialog *dlg = memnew(EditorFileDialog);
++	dlg->set_file_mode(EditorFileDialog::FILE_MODE_OPEN_FILES);
++	dlg->set_access(EditorFileDialog::ACCESS_FILESYSTEM);
++	dlg->set_title(TTRC("Upload audio into this project"));
++	dlg->add_filter("*.wav,*.ogg,*.mp3", TTRC("Audio"));
++	add_child(dlg);
++	dlg->connect("files_selected", callable_mp(this, &EditorAudioBuses::_zenix_upload_audio_files));
++	dlg->popup_file_dialog();
++}
++
++void EditorAudioBuses::_zenix_upload_audio_files(const PackedStringArray &p_paths) {
++	for (const String &src : p_paths) {
++		const String dst = "res://" + src.get_file();
++		DirAccess::copy_absolute(src, dst);
++	}
++	EditorFileSystem::get_singleton()->scan();
++}
++
+ void EditorAudioBuses::_add_bus() {
+ 	EditorUndoRedoManager *ur = EditorUndoRedoManager::get_singleton();
+ 
+@@ -1643,6 +1664,15 @@ EditorAudioBuses::EditorAudioBuses() {
+ 	add_bus_container->add_child(add);
+ 	add->connect(SceneStringName(pressed), callable_mp(this, &EditorAudioBuses::_add_bus));
+ 
++	// ZENIX: upload audio files from the device into the project.
++	zenix_upload_button = memnew(Button);
++	zenix_upload_button->set_text(TTRC("Upload"));
++	zenix_upload_button->set_tooltip_text(TTRC("Copy audio files from this device into the project."));
++	zenix_upload_button->set_h_size_flags(SIZE_SHRINK_CENTER);
++	zenix_upload_button->set_v_size_flags(SIZE_SHRINK_CENTER);
++	add_bus_container->add_child(zenix_upload_button);
++	zenix_upload_button->connect(SceneStringName(pressed), callable_mp(this, &EditorAudioBuses::_zenix_upload_audio));
++
+ 	set_v_size_flags(SIZE_EXPAND_FILL);
+ 
+ 	file_dialog = memnew(EditorFileDialog);
+diff --git a/editor/audio/editor_audio_buses.h b/editor/audio/editor_audio_buses.h
+index db8c5a2a..fb73afd2 100644
+--- a/editor/audio/editor_audio_buses.h
++++ b/editor/audio/editor_audio_buses.h
+@@ -204,6 +204,7 @@ class EditorAudioBuses : public EditorDock {
+ 	Label *file = nullptr;
+ 
+ 	Button *add = nullptr;
++	Button *zenix_upload_button = nullptr;
+ 	MenuButton *menu = nullptr;
+ 
+ 	Ref<AudioBusLayout> edited_bus_layout;
+@@ -216,6 +217,8 @@ class EditorAudioBuses : public EditorDock {
+ 	void _update_sends();
+ 
+ 	void _add_bus();
++	void _zenix_upload_audio();
++	void _zenix_upload_audio_files(const PackedStringArray &p_paths);
+ 	void _delete_bus(Object *p_which);
+ 	void _duplicate_bus(int p_which);
+ 	void _reset_bus_volume(Object *p_which);
 diff --git a/editor/debugger/debugger_editor_plugin.cpp b/editor/debugger/debugger_editor_plugin.cpp
 index 9dcbf397..8b8361f8 100644
 --- a/editor/debugger/debugger_editor_plugin.cpp
@@ -260,7 +342,7 @@ index fc768f6f..d17a7791 100644
  		VBoxContainer *vbc = memnew(VBoxContainer);
  		disk_changed->add_child(vbc);
 diff --git a/editor/export/export_template_manager.cpp b/editor/export/export_template_manager.cpp
-index eee7441f..d156b1a4 100644
+index eee7441f..018f0089 100644
 --- a/editor/export/export_template_manager.cpp
 +++ b/editor/export/export_template_manager.cpp
 @@ -668,7 +668,7 @@ void ExportTemplateManager::_fill_template_tree(Tree *p_tree, const HashMap<Temp
@@ -281,7 +363,39 @@ index eee7441f..d156b1a4 100644
  		}
  	} else {
  		install_button->set_tooltip_text(String());
-@@ -1649,7 +1649,7 @@ ExportTemplateManager::ExportTemplateManager() {
+@@ -1614,6 +1614,31 @@ void ExportTemplateManager::stop_download() {
+ }
+ 
+ ExportTemplateManager::ExportTemplateManager() {
++#ifdef ANDROID_ENABLED
++	// ZENIX: copy the export templates bundled in the APK assets on first run.
++	{
++		const String dst_dir = EditorPaths::get_singleton()->get_export_templates_dir().path_join(VERSION_FULL_CONFIG);
++		if (!DirAccess::dir_exists_absolute(dst_dir)) {
++			DirAccess::make_dir_recursive_absolute(dst_dir);
++			Ref<DirAccess> src = DirAccess::open("assets://zenix_templates");
++			if (src.is_valid()) {
++				src->list_dir_begin();
++				String f = src->get_next();
++				while (f != String()) {
++					if (!src->current_is_dir() && f.ends_with(".apk")) {
++						Ref<FileAccess> in = FileAccess::open("assets://zenix_templates/" + f, FileAccess::READ);
++						Ref<FileAccess> out = FileAccess::open(dst_dir.path_join(f), FileAccess::WRITE);
++						if (in.is_valid() && out.is_valid()) {
++							out->store_buffer(in->get_buffer(in->get_length()), in->get_length());
++						}
++					}
++					f = src->get_next();
++				}
++				src->list_dir_end();
++			}
++		}
++	}
++#endif
+ 	set_title(TTRC("Export Template Manager"));
+ 	set_ok_button_text(TTRC("Close"));
+ 
+@@ -1649,7 +1674,7 @@ ExportTemplateManager::ExportTemplateManager() {
  	tpz_selection_dialog->set_access(FileDialog::ACCESS_FILESYSTEM);
  	tpz_selection_dialog->set_file_mode(FileDialog::FILE_MODE_OPEN_FILE);
  	tpz_selection_dialog->set_current_dir(EDITOR_DEF("_export_template_download_directory", ""));
@@ -290,7 +404,7 @@ index eee7441f..d156b1a4 100644
  	tpz_selection_dialog->connect("file_selected", callable_mp(this, &ExportTemplateManager::_tpz_file_selected));
  	add_child(tpz_selection_dialog);
  
-@@ -1662,12 +1662,12 @@ ExportTemplateManager::ExportTemplateManager() {
+@@ -1662,12 +1687,12 @@ ExportTemplateManager::ExportTemplateManager() {
  	VBoxContainer *side_vb = memnew(VBoxContainer);
  	main_split->add_child(side_vb);
  
@@ -817,6 +931,127 @@ index 8062d2c2..b3f2d892 100644
  #endif
  		} break;
  		case NOTIFICATION_ENTER_TREE: {
+diff --git a/editor/script/script_create_dialog.cpp b/editor/script/script_create_dialog.cpp
+index 73c8376b..284768a6 100644
+--- a/editor/script/script_create_dialog.cpp
++++ b/editor/script/script_create_dialog.cpp
+@@ -188,6 +188,14 @@ String ScriptCreateDialog::_adjust_file_path(const String &p_base_path) const {
+ 	if (p_base_path.is_empty()) {
+ 		return p_base_path;
+ 	}
++	// ZENIX: C++ / Java template languages (no ScriptLanguage object).
++	if (language == nullptr) {
++		String base_dir = p_base_path.get_base_dir();
++		String file_name = p_base_path.get_file().get_basename();
++		const int extra = language_menu != nullptr ? language_menu->get_selected() - ScriptServer::get_language_count() : 0;
++		String extension = (extra == 1) ? "java" : ((extra == 2) ? "gd" : "cpp");
++		return base_dir.path_join(file_name + "." + extension);
++	}
+ 
+ 	String base_dir = p_base_path.get_base_dir();
+ 	String file_name = p_base_path.get_file().get_basename();
+@@ -285,7 +293,11 @@ String ScriptCreateDialog::_validate_path(const String &p_path, bool p_file_must
+ 	bool found = false;
+ 	bool match = false;
+ 	for (int l = 0; l < language_menu->get_item_count(); l++) {
+-		if (p.has_extension(ScriptServer::get_language(l)->get_extension())) {
++		ScriptLanguage *sl = ScriptServer::get_language(l);
++		if (sl == nullptr) {
++			continue;
++		}
++		if (p.has_extension(sl->get_extension())) {
+ 			found = true;
+ 			match = l == language_menu->get_selected();
+ 			break;
+@@ -368,6 +380,44 @@ void ScriptCreateDialog::ok_pressed() {
+ }
+ 
+ void ScriptCreateDialog::_create_new() {
++	// ZENIX: C++ / Java template files
++	if (language_menu->get_selected() == ScriptServer::get_language_count() + 2) {
++		// ZENIX: plain GDScript (.gd) file
++		String path = file_path->get_text();
++		if (path.get_extension() != "gd") {
++			path = path.get_basename() + ".gd";
++		}
++		Ref<Script> gd = ScriptServer::get_language(0)->make_template(ScriptLanguage::ScriptTemplate(), path.get_file().get_basename(), parent_name->get_text());
++		if (gd.is_valid()) {
++			gd->set_path(ProjectSettings::get_singleton()->localize_path(path));
++			ResourceSaver::save(gd, path, ResourceSaver::FLAG_CHANGE_PATH);
++			emit_signal(SNAME("script_created"), gd);
++		}
++		hide();
++		return;
++	}
++	if (language_menu->get_selected() >= ScriptServer::get_language_count()) {
++		const bool is_cpp = language_menu->get_selected() == ScriptServer::get_language_count();
++		String path = file_path->get_text();
++		const String ext = is_cpp ? "cpp" : "java";
++		if (path.get_extension() != ext) {
++			path = path.get_basename() + "." + ext;
++		}
++		String cls = path.get_file().get_basename();
++		String text;
++		if (is_cpp) {
++			text = "#include <godot_cpp/classes/node.hpp>\n\nusing namespace godot;\n\nclass " + cls + " : public Node {\n\tGDCLASS(" + cls + ", Node)\n\npublic:\n\tvoid _ready() override;\n};\n\nvoid " + cls + "::_ready() {\n}\n";
++		} else {
++			text = "package org.zenix;\n\npublic class " + cls + " {\n    public void ready() {\n    }\n}\n";
++		}
++		Ref<FileAccess> f = FileAccess::open(path, FileAccess::WRITE);
++		if (f.is_valid()) {
++			f->store_string(text);
++		}
++		hide();
++		return;
++	}
++
+ 	Ref<Script> scr;
+ 
+ 	const ScriptLanguage::ScriptTemplate sinfo = _get_current_template();
+@@ -418,6 +468,17 @@ void ScriptCreateDialog::_load_exist() {
+ void ScriptCreateDialog::_language_changed(int l) {
+ 	language = ScriptServer::get_language(l);
+ 	if (language == nullptr) {
++		// ZENIX: C++ / Java template language.
++		can_inherit_from_file = false;
++		supports_built_in = false;
++		is_built_in = false;
++		String path = file_path->get_text();
++		if (!path.is_empty()) {
++			path = _adjust_file_path(path);
++			file_path->set_text(path);
++			_path_changed(path);
++		}
++		validation_panel->update();
+ 		return;
+ 	}
+ 
+@@ -470,7 +531,12 @@ void ScriptCreateDialog::_browse_path(bool browse_parent, bool p_save) {
+ 	file_browse->set_customization_flag_enabled(FileDialog::CUSTOMIZATION_OVERWRITE_WARNING, false);
+ 
+ 	file_browse->clear_filters();
+-	file_browse->add_filter("*." + ScriptServer::get_language(language_menu->get_selected())->get_extension());
++	{
++		ScriptLanguage *sl = ScriptServer::get_language(language_menu->get_selected());
++		if (sl != nullptr) {
++			file_browse->add_filter("*." + sl->get_extension());
++		}
++	}
+ 
+ 	file_browse->set_current_path(file_path->get_text());
+ 	file_browse->popup_file_dialog();
+@@ -901,6 +967,11 @@ ScriptCreateDialog::ScriptCreateDialog() {
+ 			default_language = i;
+ 		}
+ 	}
++	// ZENIX: extra script language templates (C++ / Java)
++	language_menu->add_item("C++");
++	language_menu->add_item("Java");
++	language_menu->add_item("GDScript (.gd)");
++
+ 	if (ScriptServer::get_language_count() == 0) {
+ 		// Edge Case 1: No scripting languages exist at all.
+ 		get_ok_button()->set_disabled(true); // Explicitly disable the confirmation button to prevent downstream crashes.
 diff --git a/editor/script/script_editor_plugin.cpp b/editor/script/script_editor_plugin.cpp
 index 84f2b86a..1680f762 100644
 --- a/editor/script/script_editor_plugin.cpp
@@ -54806,7 +55041,7 @@ index 00000000..0f51abb0
 +	ALPHA = clamp(mix_amount + 0.25, 0.0, 1.0);
 +}
 diff --git a/modules/gdscript/gdscript.cpp b/modules/gdscript/gdscript.cpp
-index 51b922fe..657ba07a 100644
+index 51b922fe..f0568d63 100644
 --- a/modules/gdscript/gdscript.cpp
 +++ b/modules/gdscript/gdscript.cpp
 @@ -2090,7 +2090,7 @@ GDScriptInstance::~GDScriptInstance() {
@@ -54814,7 +55049,7 @@ index 51b922fe..657ba07a 100644
  
  String GDScriptLanguage::get_name() const {
 -	return "GDScript";
-+	return "ZEN";
++	return "GDScript (.zen)";
  }
  
  /* LANGUAGE FUNCTIONS */
@@ -54832,6 +55067,35 @@ index 51b922fe..657ba07a 100644
  }
  
  void GDScriptLanguage::finish() {
+diff --git a/modules/gdscript/gdscript_resource_format.cpp b/modules/gdscript/gdscript_resource_format.cpp
+index 70d35066..962edf1c 100644
+--- a/modules/gdscript/gdscript_resource_format.cpp
++++ b/modules/gdscript/gdscript_resource_format.cpp
+@@ -60,6 +60,7 @@ Ref<Resource> ResourceFormatLoaderGDScript::load(const String &p_path, const Str
+ 
+ void ResourceFormatLoaderGDScript::get_recognized_extensions(List<String> *p_extensions) const {
+ 	p_extensions->push_back("gd");
++	p_extensions->push_back("zen"); // ZENIX
+ 	p_extensions->push_back("gdc");
+ }
+ 
+@@ -69,7 +70,7 @@ bool ResourceFormatLoaderGDScript::handles_type(const String &p_type) const {
+ 
+ String ResourceFormatLoaderGDScript::get_resource_type(const String &p_path) const {
+ 	String el = p_path.get_extension().to_lower();
+-	if (el == "gd" || el == "gdc") {
++	if (el == "gd" || el == "gdc" || el == "zen") {
+ 		return "GDScript";
+ 	}
+ 	return "";
+@@ -180,6 +181,7 @@ Error ResourceFormatSaverGDScript::save(const Ref<Resource> &p_resource, const S
+ void ResourceFormatSaverGDScript::get_recognized_extensions(const Ref<Resource> &p_resource, List<String> *p_extensions) const {
+ 	if (Object::cast_to<GDScript>(*p_resource)) {
+ 		p_extensions->push_back("gd");
++		p_extensions->push_back("zen"); // ZENIX
+ 	}
+ }
+ 
 diff --git a/modules/gdscript/register_types.cpp b/modules/gdscript/register_types.cpp
 index 69247f7a..e1efcd74 100644
 --- a/modules/gdscript/register_types.cpp
@@ -55174,9 +55438,18 @@ index 00000000..593a1ae4
 +// Turns .zen source code into GDScript source code.
 +String zen_transpile_source(const String &p_source);
 diff --git a/platform/android/java/editor/build.gradle b/platform/android/java/editor/build.gradle
-index 68c251c1..8dbf5050 100644
+index 68c251c1..9bf723ab 100644
 --- a/platform/android/java/editor/build.gradle
 +++ b/platform/android/java/editor/build.gradle
+@@ -78,7 +78,7 @@ android {
+ 
+     defaultConfig {
+         // The 'applicationId' suffix allows to install Godot 3.x(v3) and 4.x(v4) on the same device
+-        applicationId "org.godotengine.editor.v4"
++        applicationId "com.zenix.tjr_bd"
+         versionCode generateVersionCode()
+         versionName generateVersionName()
+         minSdkVersion versions.minSdk
 @@ -86,7 +86,7 @@ android {
  
          missingDimensionStrategy 'products', 'editor'
@@ -55186,11 +55459,13 @@ index 68c251c1..8dbf5050 100644
              editorBuildSuffix: ""
          ]
  
-@@ -133,7 +133,7 @@ android {
+@@ -132,8 +132,8 @@ android {
+ 
      buildTypes {
          debug {
-             applicationIdSuffix ".debug"
+-            applicationIdSuffix ".debug"
 -            manifestPlaceholders += [editorBuildSuffix: " (debug)"]
++            applicationIdSuffix ""
 +            manifestPlaceholders += [editorBuildSuffix: ""]
              signingConfig = signingConfigs.debug
          }
