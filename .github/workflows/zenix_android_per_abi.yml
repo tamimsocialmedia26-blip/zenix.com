@@ -1,0 +1,89 @@
+name: Build ZENIX v1.0-stable APK per ABI (arm64 / arm32)
+
+# Protita ABI-r jonno alada choto APK banay.
+# Chalate: repo-r Actions tab -> "Build ZENIX v1.0-stable APK per ABI (arm64 / arm32)" -> Run workflow.
+# Repo-r root-e zenix_engine_rebrand.patch (v22) file ta thakte hobe.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: ZENIX APK (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, arm32]
+
+    steps:
+      - name: Checkout this repo (holds the ZENIX patch)
+        uses: actions/checkout@v4
+
+      - name: Checkout Godot 4.9 (master)
+        uses: actions/checkout@v4
+        with:
+          repository: godotengine/godot
+          ref: master
+          submodules: recursive
+          path: godot
+
+      - name: Apply the ZENIX rebrand patch
+        run: git -C godot apply --binary "$GITHUB_WORKSPACE/zenix_engine_rebrand.patch"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install SCons
+        run: python -m pip install scons
+
+      - name: Build the editor core (${{ matrix.arch }})
+        working-directory: godot
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          scons platform=android target=editor arch=${{ matrix.arch }} \
+            production=yes optimize=size use_lto=yes debug_symbols=no \
+            swappy=no accesskit=no \
+            module_text_server_fb_enabled=yes \
+            module_webxr_enabled=no module_visionos_xr_enabled=no \
+            -j"$(nproc)"
+
+      - name: Build the APK (${{ matrix.arch }})
+        working-directory: godot/platform/android/java
+        run: |
+          chmod +x gradlew
+          ./gradlew generateGodotEditor --no-daemon
+
+      - name: Rename the APK
+        run: cp godot/bin/android_editor_builds/*.apk zenix-editor-${{ matrix.arch }}.apk && ls -lh zenix-editor-${{ matrix.arch }}.apk
+
+      - name: Upload the APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zenix-editor-${{ matrix.arch }}
+          path: zenix-editor-${{ matrix.arch }}.apk
+
+      - name: Publish to the GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0-stable-r${{ github.run_number }}"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$TAG" \
+              --title "ZENIX Engine v1.0-stable" \
+              --notes "ZENIX Engine v1.0-stable editor APKs - separate build per ABI." \
+              --repo "$GITHUB_REPOSITORY"
+          gh release upload "$TAG" zenix-editor-${{ matrix.arch }}.apk --clobber --repo "$GITHUB_REPOSITORY"
