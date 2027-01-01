@@ -61,28 +61,6 @@ jobs:
             module_webxr_enabled=no module_visionos_xr_enabled=no \
             -j"$(nproc)"
 
-      - name: Build the export templates (${{ matrix.arch }})
-        working-directory: godot
-        run: |
-          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          export ANDROID_SDK_ROOT="$ANDROID_HOME"
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-          scons platform=android target=template_release arch=${{ matrix.arch }} \
-            production=yes optimize=size use_lto=yes debug_symbols=no \
-            swappy=no accesskit=no \
-            module_webxr_enabled=no module_visionos_xr_enabled=no \
-            -j"$(nproc)"
-
-      - name: Build the template APKs (${{ matrix.arch }})
-        working-directory: godot/platform/android/java
-        run: ./gradlew generateGodotTemplates --no-daemon
-
-      - name: Bundle the export templates into the editor APK assets
-        run: |
-          mkdir -p godot/platform/android/java/editor/src/main/assets/zenix_templates
-          cp godot/bin/*.apk godot/platform/android/java/editor/src/main/assets/zenix_templates/ || true
-          ls -lh godot/platform/android/java/editor/src/main/assets/zenix_templates/ || true
-
       - name: Build the APK (${{ matrix.arch }})
         working-directory: godot/platform/android/java
         run: |
