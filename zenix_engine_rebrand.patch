@@ -184,10 +184,18 @@ index 6f8994ca..47d07856 100644
  	void _file_list_item_clicked(int p_item, const Vector2 &p_pos, MouseButton p_mouse_button_index);
  	void _file_list_empty_clicked(const Vector2 &p_pos, MouseButton p_mouse_button_index);
 diff --git a/editor/editor_node.cpp b/editor/editor_node.cpp
-index fc768f6f..f00ffd15 100644
+index fc768f6f..d17a7791 100644
 --- a/editor/editor_node.cpp
 +++ b/editor/editor_node.cpp
-@@ -2211,7 +2211,7 @@ void EditorNode::_dialog_display_load_error(String p_file, Error p_error) {
+@@ -754,7 +754,6 @@ void EditorNode::_update_system_menu_icons(bool p_dark_mode) {
+ #else
+ 	help_menu->set_item_icon(help_menu->get_item_index(HELP_ABOUT), get_editor_theme_native_menu_icon(SNAME("Godot"), menu_type == MENU_TYPE_GLOBAL, p_dark_mode));
+ #endif
+-	help_menu->set_item_icon(help_menu->get_item_index(HELP_SUPPORT_GODOT_DEVELOPMENT), get_editor_theme_native_menu_icon(SNAME("Heart"), menu_type == MENU_TYPE_GLOBAL, p_dark_mode));
+ }
+ 
+ void EditorNode::_update_theme(bool p_skip_creation) {
+@@ -2211,7 +2210,7 @@ void EditorNode::_dialog_display_load_error(String p_file, Error p_error) {
  				show_warning(vformat(TTR("Missing file '%s' or one of its dependencies."), p_file.get_file()));
  			} break;
  			case ERR_FILE_UNRECOGNIZED: {
@@ -196,7 +204,7 @@ index fc768f6f..f00ffd15 100644
  			} break;
  			default: {
  				show_warning(vformat(TTR("Error while loading file '%s'."), p_file.get_file()));
-@@ -4062,7 +4062,7 @@ void EditorNode::_menu_option_confirm(int p_option, bool p_confirmed) {
+@@ -4062,7 +4061,7 @@ void EditorNode::_menu_option_confirm(int p_option, bool p_confirmed) {
  			OS::get_singleton()->shell_open(GODOT_VERSION_DOCS_URL "/");
  		} break;
  		case HELP_FORUM: {
@@ -205,7 +213,7 @@ index fc768f6f..f00ffd15 100644
  		} break;
  		case HELP_REPORT_A_BUG: {
  			OS::get_singleton()->shell_open("https://github.com/godotengine/godot/issues");
-@@ -4078,7 +4078,7 @@ void EditorNode::_menu_option_confirm(int p_option, bool p_confirmed) {
+@@ -4078,7 +4077,7 @@ void EditorNode::_menu_option_confirm(int p_option, bool p_confirmed) {
  			OS::get_singleton()->shell_open("https://github.com/godotengine/godot-docs/issues");
  		} break;
  		case HELP_COMMUNITY: {
@@ -214,7 +222,7 @@ index fc768f6f..f00ffd15 100644
  		} break;
  		case HELP_ABOUT: {
  			if (!about) {
-@@ -4088,7 +4088,7 @@ void EditorNode::_menu_option_confirm(int p_option, bool p_confirmed) {
+@@ -4088,7 +4087,7 @@ void EditorNode::_menu_option_confirm(int p_option, bool p_confirmed) {
  			about->popup_centered(Size2(780, 500) * EDSCALE);
  		} break;
  		case HELP_SUPPORT_GODOT_DEVELOPMENT: {
@@ -223,7 +231,15 @@ index fc768f6f..f00ffd15 100644
  		} break;
  	}
  }
-@@ -9309,8 +9309,8 @@ EditorNode::EditorNode() {
+@@ -8430,7 +8429,6 @@ void EditorNode::_build_help_menu(bool p_dark_mode) {
+ #else
+ 	help_menu->add_icon_shortcut(get_editor_theme_native_menu_icon(SNAME("Godot"), menu_type == MENU_TYPE_GLOBAL, p_dark_mode), ED_GET_SHORTCUT("editor/about"), HELP_ABOUT);
+ #endif
+-	help_menu->add_icon_shortcut(get_editor_theme_native_menu_icon(SNAME("Heart"), menu_type == MENU_TYPE_GLOBAL, p_dark_mode), ED_GET_SHORTCUT("editor/support_development"), HELP_SUPPORT_GODOT_DEVELOPMENT);
+ }
+ 
+ void EditorNode::_add_to_main_menu(const String &p_name, PopupMenu *p_menu) {
+@@ -9309,8 +9307,8 @@ EditorNode::EditorNode() {
  	ED_SHORTCUT_AND_COMMAND("editor/report_a_bug", TTRC("Report a Bug"));
  	ED_SHORTCUT_AND_COMMAND("editor/suggest_a_feature", TTRC("Suggest a Feature"));
  	ED_SHORTCUT_AND_COMMAND("editor/send_docs_feedback", TTRC("Send Docs Feedback"));
@@ -234,7 +250,7 @@ index fc768f6f..f00ffd15 100644
  
  	// Use the Ctrl modifier so F2 can be used to rename nodes in the scene tree dock.
  	ED_SHORTCUT_AND_COMMAND("editor/editor_2d", TTRC("Open 2D Workspace"), KeyModifierMask::CTRL | Key::F1);
-@@ -9626,7 +9626,7 @@ EditorNode::EditorNode() {
+@@ -9626,7 +9624,7 @@ EditorNode::EditorNode() {
  
  	disk_changed = memnew(ConfirmationDialog);
  	{
@@ -337,7 +353,7 @@ index 0088a6bf..81b8760d 100644
  	export_pck_zip->set_file_mode(EditorFileDialog::FILE_MODE_SAVE_FILE);
  	add_child(export_pck_zip);
 diff --git a/editor/gui/credits_roll.cpp b/editor/gui/credits_roll.cpp
-index 9a2188b1..a719fb0d 100644
+index 9a2188b1..5f2b93e7 100644
 --- a/editor/gui/credits_roll.cpp
 +++ b/editor/gui/credits_roll.cpp
 @@ -237,7 +237,7 @@ void CreditsRoll::roll_credits() {
@@ -345,12 +361,12 @@ index 9a2188b1..a719fb0d 100644
  
  		_create_nothing(400 * EDSCALE);
 -		_create_label(TTRC("Thank you for choosing Godot Engine!"), LabelSize::BIG_HEADER);
-+		_create_label(TTRC("Thank you for choosing ZENIX Engine!"), LabelSize::BIG_HEADER);
++		_create_label(TTRC("ZENIX Engine - MADE BY TAMIM - From Bangladesh"), LabelSize::BIG_HEADER);
  	}
  	// Needs to be set here, otherwise the starting position will be incorrect.
  	content->set_anchors_and_offsets_preset(Control::PRESET_VCENTER_WIDE);
 diff --git a/editor/gui/editor_about.cpp b/editor/gui/editor_about.cpp
-index 708bf0f0..100c153a 100644
+index 708bf0f0..f91169c9 100644
 --- a/editor/gui/editor_about.cpp
 +++ b/editor/gui/editor_about.cpp
 @@ -211,7 +211,7 @@ Label *EditorAbout::_create_section(Control *p_parent, const String &p_name, con
@@ -358,7 +374,7 @@ index 708bf0f0..100c153a 100644
  
  EditorAbout::EditorAbout() {
 -	set_title(TTRC("Thanks from the Godot community!"));
-+	set_title(TTRC("Thanks from the ZENIX Engine team!"));
++	set_title(TTRC("MADE BY TAMIM - From Bangladesh"));
  	set_hide_on_ok(true);
  
  	VBoxContainer *vbc = memnew(VBoxContainer);
