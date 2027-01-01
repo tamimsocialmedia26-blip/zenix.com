@@ -366,10 +366,21 @@ index 9a2188b1..5f2b93e7 100644
  	// Needs to be set here, otherwise the starting position will be incorrect.
  	content->set_anchors_and_offsets_preset(Control::PRESET_VCENTER_WIDE);
 diff --git a/editor/gui/editor_about.cpp b/editor/gui/editor_about.cpp
-index 708bf0f0..f91169c9 100644
+index 708bf0f0..6393fa29 100644
 --- a/editor/gui/editor_about.cpp
 +++ b/editor/gui/editor_about.cpp
-@@ -211,7 +211,7 @@ Label *EditorAbout::_create_section(Control *p_parent, const String &p_name, con
+@@ -60,7 +60,9 @@ void EditorAbout::_notification(int p_what) {
+ 					String(U"© 2014-present ") + TTR("Godot Engine contributors") + ".\n" +
+ 					String(U"© 2007-2014 Juan Linietsky, Ariel Manzur.\n"));
+ 
+-			_project_manager_label->set_text(TTR("Project Manager", "Job Title"));
++			if (_project_manager_label) {
++				_project_manager_label->set_text(TTR("Project Manager", "Job Title"));
++			}
+ 
+ 			for (ItemList *il : name_lists) {
+ 				for (int i = 0; i < il->get_item_count(); i++) {
+@@ -211,7 +213,7 @@ Label *EditorAbout::_create_section(Control *p_parent, const String &p_name, con
  }
  
  EditorAbout::EditorAbout() {
@@ -378,7 +389,52 @@ index 708bf0f0..f91169c9 100644
  	set_hide_on_ok(true);
  
  	VBoxContainer *vbc = memnew(VBoxContainer);
-@@ -306,7 +306,7 @@ EditorAbout::EditorAbout() {
+@@ -250,44 +252,6 @@ EditorAbout::EditorAbout() {
+ 	tc->set_theme_type_variation("TabContainerOdd");
+ 	vbc->add_child(tc);
+ 
+-	{
+-		ScrollContainer *sc = memnew(ScrollContainer);
+-		sc->set_name(TTRC("Authors"));
+-		sc->set_v_size_flags(Control::SIZE_EXPAND);
+-		tc->add_child(sc);
+-
+-		VBoxContainer *vb = memnew(VBoxContainer);
+-		vb->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+-		sc->add_child(vb);
+-
+-		_create_section(vb, TTRC("Project Founders"), AUTHORS_FOUNDERS, FLAG_SINGLE_COLUMN);
+-		_create_section(vb, TTRC("Lead Developer"), AUTHORS_LEAD_DEVELOPERS);
+-		// The section title will be updated in NOTIFICATION_TRANSLATION_CHANGED.
+-		_project_manager_label = _create_section(vb, "", AUTHORS_PROJECT_MANAGERS, FLAG_EASTER_EGG);
+-		_project_manager_label->set_auto_translate_mode(AUTO_TRANSLATE_MODE_DISABLED);
+-		_create_section(vb, TTRC("Developers"), AUTHORS_DEVELOPERS);
+-	}
+-
+-	{
+-		ScrollContainer *sc = memnew(ScrollContainer);
+-		sc->set_name(TTRC("Donors"));
+-		sc->set_v_size_flags(Control::SIZE_EXPAND);
+-		tc->add_child(sc);
+-
+-		VBoxContainer *vb = memnew(VBoxContainer);
+-		vb->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+-		sc->add_child(vb);
+-
+-		_create_section(vb, TTRC("Patrons"), DONORS_PATRONS, FLAG_ALLOW_WEBSITE | FLAG_SINGLE_COLUMN);
+-		_create_section(vb, TTRC("Platinum Sponsors"), DONORS_SPONSORS_PLATINUM, FLAG_ALLOW_WEBSITE);
+-		_create_section(vb, TTRC("Gold Sponsors"), DONORS_SPONSORS_GOLD, FLAG_ALLOW_WEBSITE);
+-		_create_section(vb, TTRC("Silver Sponsors"), DONORS_SPONSORS_SILVER, FLAG_ALLOW_WEBSITE);
+-		_create_section(vb, TTRC("Diamond Members"), DONORS_MEMBERS_DIAMOND, FLAG_ALLOW_WEBSITE);
+-		_create_section(vb, TTRC("Titanium Members"), DONORS_MEMBERS_TITANIUM, FLAG_ALLOW_WEBSITE);
+-		_create_section(vb, TTRC("Platinum Members"), DONORS_MEMBERS_PLATINUM, FLAG_ALLOW_WEBSITE);
+-		_create_section(vb, TTRC("Gold Members"), DONORS_MEMBERS_GOLD, FLAG_ALLOW_WEBSITE);
+-	}
+-
+ 	// License.
+ 
+ 	license_text_label = memnew(RichTextLabel);
+@@ -306,7 +270,7 @@ EditorAbout::EditorAbout() {
  	license_thirdparty->set_h_size_flags(Control::SIZE_EXPAND_FILL);
  	tc->add_child(license_thirdparty);
  
@@ -719,20 +775,18 @@ index 27495730..5135afd5 100644
  			Error error = dir_access->make_dir_recursive(default_project_path);
  			if (error != OK) {
 diff --git a/editor/project_manager/project_operations.cpp b/editor/project_manager/project_operations.cpp
-index e69e68d4..08035527 100644
+index e69e68d4..e099502e 100644
 --- a/editor/project_manager/project_operations.cpp
 +++ b/editor/project_manager/project_operations.cpp
-@@ -418,6 +418,14 @@ Error ProjectOperations::edit_existing_project_settings(const HashMap<String, Va
+@@ -417,7 +417,11 @@ Error ProjectOperations::edit_existing_project_settings(const HashMap<String, Va
+ 
  String ProjectOperations::get_default_project_path() {
  	const String path = EDITOR_GET("_default_project_path");
- 	if (path.is_empty()) {
+-	if (path.is_empty()) {
++	if (path.is_empty() || path == "<null>") {
 +#ifdef ANDROID_ENABLED
-+		// ZENIX: on Android use a "zenix" folder inside Documents.
-+		const String documents = OS::get_singleton()->get_system_dir(OS::SYSTEM_DIR_DOCUMENTS);
-+		if (!documents.is_empty()) {
-+			return documents.path_join("zenix");
-+		}
-+		return OS::get_singleton()->get_user_data_dir().path_join("zenix");
++		// ZENIX: default project folder on Android = /storage/emulated/0/zenix
++		return "/storage/emulated/0/zenix";
 +#endif
  		return OS::get_singleton()->has_environment("HOME") ? OS::get_singleton()->get_environment("HOME") : OS::get_singleton()->get_system_dir(OS::SYSTEM_DIR_DOCUMENTS);
  	}
@@ -55175,6 +55229,21 @@ index 56915acc..3d7ab2d3 100644
              </intent-filter>
              <intent-filter>
                  <action android:name="android.intent.action.VIEW" />
+diff --git a/platform/android/java/editor/src/main/java/org/godotengine/editor/BaseGodotEditor.kt b/platform/android/java/editor/src/main/java/org/godotengine/editor/BaseGodotEditor.kt
+index 1b495fd5..46c2a9fa 100644
+--- a/platform/android/java/editor/src/main/java/org/godotengine/editor/BaseGodotEditor.kt
++++ b/platform/android/java/editor/src/main/java/org/godotengine/editor/BaseGodotEditor.kt
+@@ -613,6 +613,10 @@ abstract class BaseGodotEditor : GodotActivity(), GameMenuFragment.GameMenuListe
+ 	}
+ 
+ 	override fun onResume() {
++		// ZENIX: ask again for the all-files-access permission when it is missing.
++		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
++			PermissionsUtil.requestPermissions(this, listOf(Manifest.permission.MANAGE_EXTERNAL_STORAGE))
++		}
+ 		super.onResume()
+ 		updateWindowAppearance()
+ 
 diff --git a/platform/android/java/editor/src/main/res/drawable/zenix_tv_banner.png b/platform/android/java/editor/src/main/res/drawable/zenix_tv_banner.png
 new file mode 100644
 index 0000000000000000000000000000000000000000..4be86cc12ae5733ebbce36adec745cd679182b16
