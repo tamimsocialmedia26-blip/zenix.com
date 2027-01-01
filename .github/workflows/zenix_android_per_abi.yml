@@ -1,7 +1,7 @@
-name: Build ZENIX v1.0-stable APK per ABI (arm64 / arm32)
+name: Build ZENIX v1.0.1-beta APK per ABI (arm64 / arm32)
 
 # Protita ABI-r jonno alada choto APK banay.
-# Chalate: repo-r Actions tab -> "Build ZENIX v1.0-stable APK per ABI (arm64 / arm32)" -> Run workflow.
+# Chalate: repo-r Actions tab -> "Build ZENIX v1.0.1-beta APK per ABI (arm64 / arm32)" -> Run workflow.
 # Repo-r root-e zenix_engine_rebrand.patch (v22) file ta thakte hobe.
 
 on:
@@ -80,10 +80,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v1.0-stable-r${{ github.run_number }}"
+          TAG="v1.0.1-beta-r${{ github.run_number }}"
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create "$TAG" \
-              --title "ZENIX Engine v1.0-stable" \
-              --notes "ZENIX Engine v1.0-stable editor APKs - separate build per ABI." \
+              --title "ZENIX Engine v1.0.1-beta" \
+              --notes "ZENIX Engine v1.0.1-beta editor APKs - separate build per ABI." \
               --repo "$GITHUB_REPOSITORY"
           gh release upload "$TAG" zenix-editor-${{ matrix.arch }}.apk --clobber --repo "$GITHUB_REPOSITORY"
