@@ -1,3 +1,218 @@
+diff --git a/core/config/project_settings.cpp b/core/config/project_settings.cpp
+index 7055761c..a1c4300f 100644
+--- a/core/config/project_settings.cpp
++++ b/core/config/project_settings.cpp
+@@ -661,7 +661,7 @@ void ProjectSettings::_handle_editor_setting_compat(const String &p_original_set
+ #endif
+ 
+ /*
+- * This method is responsible for loading a project.godot file and/or data file
++ * This method is responsible for loading a project.zenix file and/or data file
+  * using the following merit order:
+  *  - If using NetworkClient, try to lookup project file or fail.
+  *  - If --main-pack was passed by the user (`p_main_pack`), load it or fail.
+@@ -702,7 +702,7 @@ Error ProjectSettings::_setup(const String &p_path, const String &p_main_pack, b
+ 		bool ok = _load_resource_pack(p_main_pack, false, 0, true);
+ 		ERR_FAIL_COND_V_MSG(!ok, ERR_CANT_OPEN, vformat("Cannot open resource pack '%s'.", p_main_pack));
+ 
+-		Error err = _load_settings_text_or_binary("res://project.godot", "res://project.binary");
++		Error err = _load_settings_text_or_binary("res://project.zenix", "res://project.binary");
+ #ifdef OVERRIDE_ENABLED
+ 		if (err == OK && !p_ignore_override) {
+ 			// Load override from location of the main pack
+@@ -757,7 +757,7 @@ Error ProjectSettings::_setup(const String &p_path, const String &p_main_pack, b
+ 
+ 		// If we opened our package, try and load our project.
+ 		if (found) {
+-			Error err = _load_settings_text_or_binary("res://project.godot", "res://project.binary");
++			Error err = _load_settings_text_or_binary("res://project.zenix", "res://project.binary");
+ #ifdef OVERRIDE_ENABLED
+ 			if (err == OK && !p_ignore_override) {
+ 				// Load overrides from the PCK and the executable location.
+@@ -782,7 +782,7 @@ Error ProjectSettings::_setup(const String &p_path, const String &p_main_pack, b
+ 	// (Only Android -when reading from PCK-.)
+ 
+ 	if (!OS::get_singleton()->get_resource_dir().is_empty()) {
+-		Error err = _load_settings_text_or_binary("res://project.godot", "res://project.binary");
++		Error err = _load_settings_text_or_binary("res://project.zenix", "res://project.binary");
+ #ifdef OVERRIDE_ENABLED
+ 		if (err == OK && !p_ignore_override) {
+ 			// Optional, we don't mind if it fails.
+@@ -808,7 +808,7 @@ Error ProjectSettings::_setup(const String &p_path, const String &p_main_pack, b
+ 
+ 		Error err;
+ 
+-		err = _load_settings_text_or_binary(resource_path.path_join("project.godot"), resource_path.path_join("project.binary"));
++		err = _load_settings_text_or_binary(resource_path.path_join("project.zenix"), resource_path.path_join("project.binary"));
+ 		if (err == OK && !p_ignore_override) {
+ 			// Optional, we don't mind if it fails.
+ #ifdef OVERRIDE_ENABLED
+@@ -837,7 +837,7 @@ Error ProjectSettings::_setup(const String &p_path, const String &p_main_pack, b
+ 		// Set the resource path early so things can be resolved when loading.
+ 		resource_path = current_dir;
+ 		resource_path = resource_path.replace_char('\\', '/'); // Windows path to Unix path just in case.
+-		err = _load_settings_text_or_binary(current_dir.path_join("project.godot"), current_dir.path_join("project.binary"));
++		err = _load_settings_text_or_binary(current_dir.path_join("project.zenix"), current_dir.path_join("project.binary"));
+ 		if (err == OK) {
+ #ifdef OVERRIDE_ENABLED
+ 			if (!p_ignore_override) {
+@@ -981,10 +981,10 @@ Error ProjectSettings::_load_settings_text(const String &p_path) {
+ 
+ 		err = VariantParser::parse_tag_assign_eof(&stream, lines, error_text, next_tag, assign, value, nullptr, true);
+ 		if (err == ERR_FILE_EOF) {
+-			// If we're loading a project.godot from source code, we can operate some
++			// If we're loading a project.zenix from source code, we can operate some
+ 			// ProjectSettings conversions if need be.
+ 			_convert_to_last_version(config_version);
+-			last_save_time = FileAccess::get_modified_time(get_resource_path().path_join("project.godot"));
++			last_save_time = FileAccess::get_modified_time(get_resource_path().path_join("project.zenix"));
+ 			return OK;
+ 		}
+ 		ERR_FAIL_COND_V_MSG(err != OK, err, vformat("Error parsing '%s' at line %d: %s File might be corrupted.", p_path, lines, error_text));
+@@ -1007,7 +1007,7 @@ Error ProjectSettings::_load_settings_text(const String &p_path) {
+ }
+ 
+ Error ProjectSettings::_load_settings_text_or_binary(const String &p_text_path, const String &p_bin_path) {
+-	// Attempt first to load the binary project.godot file.
++	// Attempt first to load the binary project.zenix file.
+ 	Error err = _load_settings_binary(p_bin_path);
+ 	if (err == OK) {
+ 		return OK;
+@@ -1016,7 +1016,7 @@ Error ProjectSettings::_load_settings_text_or_binary(const String &p_text_path,
+ 		ERR_PRINT(vformat("Couldn't load file '%s', error code %d.", p_bin_path, err));
+ 	}
+ 
+-	// Fallback to text-based project.godot file if binary was not found.
++	// Fallback to text-based project.zenix file if binary was not found.
+ 	err = _load_settings_text(p_text_path);
+ 	if (err == OK) {
+ #ifndef DISABLE_DEPRECATED
+@@ -1079,9 +1079,9 @@ void ProjectSettings::clear(const String &p_name) {
+ }
+ 
+ Error ProjectSettings::save() {
+-	Error error = save_custom(get_resource_path().path_join("project.godot"));
++	Error error = save_custom(get_resource_path().path_join("project.zenix"));
+ 	if (error == OK) {
+-		last_save_time = FileAccess::get_modified_time(get_resource_path().path_join("project.godot"));
++		last_save_time = FileAccess::get_modified_time(get_resource_path().path_join("project.zenix"));
+ 	}
+ 	return error;
+ }
+@@ -1159,7 +1159,7 @@ Error ProjectSettings::_save_settings_text(const String &p_file, const RBMap<Str
+ 	Error err;
+ 	Ref<FileAccess> file = FileAccess::open(p_file, FileAccess::WRITE, &err);
+ 
+-	ERR_FAIL_COND_V_MSG(err != OK, err, vformat("Couldn't save project.godot - %s.", p_file));
++	ERR_FAIL_COND_V_MSG(err != OK, err, vformat("Couldn't save project.zenix - %s.", p_file));
+ 
+ 	file->store_line("; Engine configuration file.");
+ 	file->store_line("; It's best edited using the editor UI and not directly,");
+@@ -1713,7 +1713,7 @@ void ProjectSettings::_add_builtin_input_map() {
+ 
+ ProjectSettings::ProjectSettings() {
+ 	// Initialization of engine variables should be done in the setup() method,
+-	// so that the values can be overridden from project.godot or project.binary.
++	// so that the values can be overridden from project.zenix or project.binary.
+ 
+ 	CRASH_COND_MSG(singleton != nullptr, "Instantiating a new ProjectSettings singleton is not supported.");
+ 	_version = last_version + 1;
+diff --git a/core/variant/variant_parser.cpp b/core/variant/variant_parser.cpp
+index c6f45dab..37d6f32f 100644
+--- a/core/variant/variant_parser.cpp
++++ b/core/variant/variant_parser.cpp
+@@ -524,7 +524,7 @@ Error VariantParser::_parse_enginecfg(Stream *p_stream, Vector<String> &r_string
+ 	Token token;
+ 	get_token(p_stream, token, r_line, r_err_str);
+ 	if (token.type != TK_PARENTHESIS_OPEN) {
+-		r_err_str = "Expected '(' in old-style project.godot construct";
++		r_err_str = "Expected '(' in old-style project.zenix construct";
+ 		return ERR_PARSE_ERROR;
+ 	}
+ 
+@@ -534,7 +534,7 @@ Error VariantParser::_parse_enginecfg(Stream *p_stream, Vector<String> &r_string
+ 		char32_t c = p_stream->get_char();
+ 
+ 		if (p_stream->is_eof()) {
+-			r_err_str = "Unexpected EOF while parsing old-style project.godot construct";
++			r_err_str = "Unexpected EOF while parsing old-style project.zenix construct";
+ 			return ERR_PARSE_ERROR;
+ 		}
+ 
+diff --git a/doc/classes/DirAccess.xml b/doc/classes/DirAccess.xml
+index 584dc41c..50ed7bbb 100644
+--- a/doc/classes/DirAccess.xml
++++ b/doc/classes/DirAccess.xml
+@@ -210,7 +210,7 @@
+ 			<description>
+ 				Returns a [PackedStringArray] containing filenames of the directory contents, excluding directories. The array is sorted alphabetically.
+ 				Affected by [member include_hidden].
+-				[b]Note:[/b] When used on a [code]res://[/code] path in an exported project, only the files actually included in the PCK at the given folder level are returned. In practice, this means that since imported resources are stored in a top-level [code].godot/[/code] folder, only paths to [code]*.gd[/code] and [code]*.import[/code] files are returned (plus a few files such as [code]project.godot[/code] or [code]project.binary[/code] and the project icon). In an exported project, the list of returned files will also vary depending on whether [member ProjectSettings.editor/export/convert_text_resources_to_binary] is [code]true[/code].
++				[b]Note:[/b] When used on a [code]res://[/code] path in an exported project, only the files actually included in the PCK at the given folder level are returned. In practice, this means that since imported resources are stored in a top-level [code].godot/[/code] folder, only paths to [code]*.gd[/code] and [code]*.import[/code] files are returned (plus a few files such as [code]project.zenix[/code] or [code]project.binary[/code] and the project icon). In an exported project, the list of returned files will also vary depending on whether [member ProjectSettings.editor/export/convert_text_resources_to_binary] is [code]true[/code].
+ 			</description>
+ 		</method>
+ 		<method name="get_files_at" qualifiers="static">
+@@ -219,7 +219,7 @@
+ 			<description>
+ 				Returns a [PackedStringArray] containing filenames of the directory contents, excluding directories, at the given [param path]. The array is sorted alphabetically.
+ 				Use [method get_files] if you want more control of what gets included.
+-				[b]Note:[/b] When used on a [code]res://[/code] path in an exported project, only the files included in the PCK at the given folder level are returned. In practice, this means that since imported resources are stored in a top-level [code].godot/[/code] folder, only paths to [code].gd[/code] and [code].import[/code] files are returned (plus a few other files, such as [code]project.godot[/code] or [code]project.binary[/code] and the project icon). In an exported project, the list of returned files will also vary depending on [member ProjectSettings.editor/export/convert_text_resources_to_binary].
++				[b]Note:[/b] When used on a [code]res://[/code] path in an exported project, only the files included in the PCK at the given folder level are returned. In practice, this means that since imported resources are stored in a top-level [code].godot/[/code] folder, only paths to [code].gd[/code] and [code].import[/code] files are returned (plus a few other files, such as [code]project.zenix[/code] or [code]project.binary[/code] and the project icon). In an exported project, the list of returned files will also vary depending on [member ProjectSettings.editor/export/convert_text_resources_to_binary].
+ 			</description>
+ 		</method>
+ 		<method name="get_filesystem_type" qualifiers="const">
+diff --git a/doc/classes/ProjectSettings.xml b/doc/classes/ProjectSettings.xml
+index 38ab4b93..31ecb4a1 100644
+--- a/doc/classes/ProjectSettings.xml
++++ b/doc/classes/ProjectSettings.xml
+@@ -4,10 +4,10 @@
+ 		Stores globally-accessible variables.
+ 	</brief_description>
+ 	<description>
+-		Stores variables that can be accessed from everywhere. Use [method get_setting], [method set_setting] or [method has_setting] to access them. Variables stored in [code]project.godot[/code] are also loaded into [ProjectSettings], making this object very useful for reading custom game configuration options.
++		Stores variables that can be accessed from everywhere. Use [method get_setting], [method set_setting] or [method has_setting] to access them. Variables stored in [code]project.zenix[/code] are also loaded into [ProjectSettings], making this object very useful for reading custom game configuration options.
+ 		When naming a Project Settings property, use the full path to the setting including the category. For example, [code]"application/config/name"[/code] for the project name. Category and property names can be viewed in the Project Settings dialog.
+ 		[b]Feature tags:[/b] Project settings can be overridden for specific platforms and configurations (debug, release, ...) using [url=$DOCS_URL/tutorials/export/feature_tags.html]feature tags[/url].
+-		[b]Overriding:[/b] Any project setting can be overridden by creating a file named [code]override.cfg[/code] in the project's root directory. This file is in the same format as [code]project.godot[/code], and can also be written using [ConfigFile]. This can also be used in exported projects by placing this file in the same directory as the project binary. Overriding will still take the base project settings' [url=$DOCS_URL/tutorials/export/feature_tags.html]feature tags[/url] in account. Therefore, make sure to [i]also[/i] override the setting with the desired feature tags if you want them to override base project settings on all platforms and configurations. Note that this file is only read during runtime, such as in exported builds or when running in the editor. As such, it cannot be used to enable/disable editor-only plugins.
++		[b]Overriding:[/b] Any project setting can be overridden by creating a file named [code]override.cfg[/code] in the project's root directory. This file is in the same format as [code]project.zenix[/code], and can also be written using [ConfigFile]. This can also be used in exported projects by placing this file in the same directory as the project binary. Overriding will still take the base project settings' [url=$DOCS_URL/tutorials/export/feature_tags.html]feature tags[/url] in account. Therefore, make sure to [i]also[/i] override the setting with the desired feature tags if you want them to override base project settings on all platforms and configurations. Note that this file is only read during runtime, such as in exported builds or when running in the editor. As such, it cannot be used to enable/disable editor-only plugins.
+ 	</description>
+ 	<tutorials>
+ 		<link title="Project Settings">$DOCS_URL/tutorials/editor/project_settings.html</link>
+@@ -163,7 +163,7 @@
+ 			<param index="0" name="name" type="String" />
+ 			<description>
+ 				Returns [code]true[/code] if a configuration value is present.
+-				[b]Note:[/b] In order to be be detected, custom settings have to be either defined with [method set_setting], or exist in the [code]project.godot[/code] file. This is especially relevant when using [method set_initial_value].
++				[b]Note:[/b] In order to be be detected, custom settings have to be either defined with [method set_setting], or exist in the [code]project.zenix[/code] file. This is especially relevant when using [method set_initial_value].
+ 			</description>
+ 		</method>
+ 		<method name="load_resource_pack">
+@@ -188,7 +188,7 @@
+ 		<method name="save">
+ 			<return type="int" enum="Error" />
+ 			<description>
+-				Saves the configuration to the [code]project.godot[/code] file.
++				Saves the configuration to the [code]project.zenix[/code] file.
+ 				[b]Note:[/b] This method is intended to be used by editor plugins, as modified [ProjectSettings] can't be loaded back in the running app. If you want to change project settings in exported projects, use [method save_custom] to save an [code]override.cfg[/code] file.
+ 			</description>
+ 		</method>
+@@ -1135,13 +1135,13 @@
+ 			Number of times to attempt assembly reloading after rebuilding .NET assemblies. Effectively also the timeout in seconds to wait for unloading of script assemblies to finish.
+ 		</member>
+ 		<member name="dotnet/project/solution_directory" type="String" setter="" getter="" default="&quot;&quot;">
+-			Directory that contains the [code].sln[/code] file. By default, the [code].sln[/code] files is in the root of the project directory, next to the [code]project.godot[/code] and [code].csproj[/code] files.
+-			Change this value to set up a multi-project scenario where there are multiple [code].csproj[/code] files. Keep in mind that the Godot project is considered one of the C# projects in the workspace and its root directory should contain the [code]project.godot[/code] and [code].csproj[/code] files next to each other.
++			Directory that contains the [code].sln[/code] file. By default, the [code].sln[/code] files is in the root of the project directory, next to the [code]project.zenix[/code] and [code].csproj[/code] files.
++			Change this value to set up a multi-project scenario where there are multiple [code].csproj[/code] files. Keep in mind that the Godot project is considered one of the C# projects in the workspace and its root directory should contain the [code]project.zenix[/code] and [code].csproj[/code] files next to each other.
+ 		</member>
+ 		<member name="editor/export/convert_text_resources_to_binary" type="bool" setter="" getter="" default="true">
+ 			If [code]true[/code], text resource ([code]tres[/code]) and text scene ([code]tscn[/code]) files are converted to their corresponding binary format on export. This decreases file sizes and speeds up loading slightly.
+ 			[b]Note:[/b] Because a resource's file extension may change in an exported project, it is heavily recommended to use [method @GDScript.load] or [ResourceLoader] instead of [FileAccess] to load resources dynamically.
+-			[b]Note:[/b] The project settings file ([code]project.godot[/code]) will always be converted to binary on export, regardless of this setting.
++			[b]Note:[/b] The project settings file ([code]project.zenix[/code]) will always be converted to binary on export, regardless of this setting.
+ 		</member>
+ 		<member name="editor/import/atlas_max_width" type="int" setter="" getter="" default="2048">
+ 			The maximum width to use when importing textures as an atlas. The value will be rounded to the nearest power of two when used. Use this to prevent imported textures from growing too large in the other direction.
 diff --git a/editor/asset_library/asset_library_editor_plugin.cpp b/editor/asset_library/asset_library_editor_plugin.cpp
 index 517dcfba..e2e073c7 100644
 --- a/editor/asset_library/asset_library_editor_plugin.cpp
@@ -112,6 +327,19 @@ index 9dcbf397..8b8361f8 100644
  	debug_menu->add_check_shortcut(ED_SHORTCUT("editor/small_deploy_with_network_fs", TTRC("Small Deploy with Network Filesystem")), RUN_FILE_SERVER);
  	debug_menu->set_item_tooltip(-1,
  			TTRC("When this option is enabled, using remote deploy for Android will only export an executable without the project data.\nThe filesystem will be provided from the project by the editor over the network.\nOn Android, deploying will use the USB cable for faster performance. This option speeds up testing for projects with large assets."));
+diff --git a/editor/debugger/editor_file_server.cpp b/editor/debugger/editor_file_server.cpp
+index a742bef3..4e011153 100644
+--- a/editor/debugger/editor_file_server.cpp
++++ b/editor/debugger/editor_file_server.cpp
+@@ -205,7 +205,7 @@ void EditorFileServer::poll() {
+ 		_add_custom_file(forced_export[i], files_to_send, cached_files);
+ 	}
+ 
+-	_add_custom_file("res://project.godot", files_to_send, cached_files);
++	_add_custom_file("res://project.zenix", files_to_send, cached_files);
+ 	// Check which files were removed and also add them
+ 	for (KeyValue<String, uint64_t> K : cached_files) {
+ 		if (!files_to_send.has(K.key)) {
 diff --git a/editor/doc/editor_help.cpp b/editor/doc/editor_help.cpp
 index 6f7c69b6..fd9b535f 100644
 --- a/editor/doc/editor_help.cpp
@@ -139,10 +367,18 @@ index 32ef2718..acde29c7 100644
  	wrapper->set_fullscreen_enabled(true);
  
 diff --git a/editor/docks/filesystem_dock.cpp b/editor/docks/filesystem_dock.cpp
-index 6f9c32e2..e5e403c1 100644
+index 6f9c32e2..5886d4f7 100644
 --- a/editor/docks/filesystem_dock.cpp
 +++ b/editor/docks/filesystem_dock.cpp
-@@ -69,6 +69,7 @@
+@@ -50,6 +50,7 @@
+ #include "editor/editor_string_names.h"
+ #include "editor/editor_undo_redo_manager.h"
+ #include "editor/file_system/dependency_editor.h"
++#include "editor/file_system/editor_file_system.h"
+ #include "editor/gui/create_dialog.h"
+ #include "editor/gui/directory_create_dialog.h"
+ #include "editor/gui/editor_dir_dialog.h"
+@@ -69,6 +70,7 @@
  #include "editor/themes/editor_scale.h"
  #include "editor/themes/editor_theme_manager.h"
  #include "scene/gui/box_container.h"
@@ -150,7 +386,7 @@ index 6f9c32e2..e5e403c1 100644
  #include "scene/gui/item_list.h"
  #include "scene/gui/label.h"
  #include "scene/gui/line_edit.h"
-@@ -2376,6 +2377,10 @@ void FileSystemDock::_file_option(int p_option, const Vector<String> &p_selected
+@@ -2376,6 +2378,10 @@ void FileSystemDock::_file_option(int p_option, const Vector<String> &p_selected
  			OS::get_singleton()->shell_show_in_file_manager(dir, true);
  		} break;
  
@@ -161,7 +397,7 @@ index 6f9c32e2..e5e403c1 100644
  		case FILE_MENU_DOWNLOAD: {
  #ifdef WEB_ENABLED
  			String fpath = ProjectSettings::get_singleton()->globalize_path(current_path);
-@@ -3922,6 +3927,7 @@ void FileSystemDock::_add_create_options(PopupMenu *p_popup, const String &p_bas
+@@ -3922,6 +3928,7 @@ void FileSystemDock::_add_create_options(PopupMenu *p_popup, const String &p_bas
  	p_popup->set_item_shortcut(-1, ED_GET_SHORTCUT("filesystem_dock/new_resource"));
  	p_popup->add_icon_item(get_editor_theme_icon(SNAME("TextFile")), prefix_new ? TTRC("New TextFile...") : TTRC("TextFile..."), FILE_MENU_NEW_TEXTFILE);
  	p_popup->set_item_shortcut(-1, ED_GET_SHORTCUT("filesystem_dock/new_textfile"));
@@ -169,7 +405,7 @@ index 6f9c32e2..e5e403c1 100644
  	// Options for CONTEXT_SLOT_FILESYSTEM_CREATE are added with an offset, to avoid conflicts in case plugins add options for both FileSystem slots.
  	if (EditorContextMenuPluginManager::get_singleton()->has_plugins_for_slot(EditorContextMenuPlugin::CONTEXT_SLOT_FILESYSTEM_CREATE)) {
  		const String base_directory = prefix_new ? "res://" : p_base_folder;
-@@ -4776,6 +4782,13 @@ FileSystemDock::FileSystemDock() {
+@@ -4776,6 +4783,13 @@ FileSystemDock::FileSystemDock() {
  	tree_button_sort = _create_file_menu_button();
  	toolbar2_hbc->add_child(tree_button_sort);
  
@@ -183,7 +419,7 @@ index 6f9c32e2..e5e403c1 100644
  	file_list_popup = memnew(PopupMenu);
  
  	add_child(file_list_popup);
-@@ -4784,6 +4797,13 @@ FileSystemDock::FileSystemDock() {
+@@ -4784,6 +4798,13 @@ FileSystemDock::FileSystemDock() {
  
  	add_child(tree_popup);
  
@@ -197,7 +433,7 @@ index 6f9c32e2..e5e403c1 100644
  	split_box = memnew(SplitContainer);
  	split_box->set_v_size_flags(SIZE_EXPAND_FILL);
  	split_box->connect("dragged", callable_mp(this, &FileSystemDock::_split_dragged));
-@@ -5009,6 +5029,22 @@ FileSystemDock::FileSystemDock() {
+@@ -5009,6 +5030,26 @@ FileSystemDock::FileSystemDock() {
  	add_resource_tooltip_plugin(memnew(EditorAudioStreamTooltipPlugin));
  }
  
@@ -213,6 +449,10 @@ index 6f9c32e2..e5e403c1 100644
 +		if (err != OK) {
 +			EditorNode::get_singleton()->show_warning(vformat(TTR("Could not upload \"%s\" (error %d)."), src.get_file(), (int)err));
 +		}
++	}
++	// ZENIX: make the uploaded files show up right away
++	if (EditorFileSystem::get_singleton()) {
++		EditorFileSystem::get_singleton()->scan();
 +	}
 +	_update_file_list(true);
 +}
@@ -266,7 +506,7 @@ index 6f8994ca..47d07856 100644
  	void _file_list_item_clicked(int p_item, const Vector2 &p_pos, MouseButton p_mouse_button_index);
  	void _file_list_empty_clicked(const Vector2 &p_pos, MouseButton p_mouse_button_index);
 diff --git a/editor/editor_node.cpp b/editor/editor_node.cpp
-index fc768f6f..d17a7791 100644
+index fc768f6f..939f142b 100644
 --- a/editor/editor_node.cpp
 +++ b/editor/editor_node.cpp
 @@ -754,7 +754,6 @@ void EditorNode::_update_system_menu_icons(bool p_dark_mode) {
@@ -277,6 +517,31 @@ index fc768f6f..d17a7791 100644
  }
  
  void EditorNode::_update_theme(bool p_skip_creation) {
+@@ -1090,9 +1089,9 @@ void EditorNode::_notification(int p_what) {
+ 
+ 			// Save the project after opening to mark it as last modified, except in headless mode.
+ 			// Also use this opportunity to ensure default settings are applied to new projects created from the command line
+-			// using `touch project.godot`.
++			// using `touch project.zenix`.
+ 			if (!cmdline_mode) {
+-				const String project_settings_path = ProjectSettings::get_singleton()->get_resource_path().path_join("project.godot");
++				const String project_settings_path = ProjectSettings::get_singleton()->get_resource_path().path_join("project.zenix");
+ 				// Check the file's size in bytes as an optimization. If it's under 10 bytes, the file is assumed to be empty.
+ 				if (FileAccess::get_size(project_settings_path) < 10) {
+ 					const HashMap<String, Variant> initial_settings = get_initial_settings();
+@@ -1685,10 +1684,10 @@ void EditorNode::_scan_external_changes() {
+ 		}
+ 	}
+ 
+-	String project_settings_path = ProjectSettings::get_singleton()->get_resource_path().path_join("project.godot");
++	String project_settings_path = ProjectSettings::get_singleton()->get_resource_path().path_join("project.zenix");
+ 	if (FileAccess::get_modified_time(project_settings_path) > ProjectSettings::get_singleton()->get_last_saved_time()) {
+ 		TreeItem *ti = disk_changed_list->create_item(r);
+-		ti->set_text(0, "project.godot");
++		ti->set_text(0, "project.zenix");
+ 		need_reload = true;
+ 		disk_changed_project = true;
+ 	}
 @@ -2211,7 +2210,7 @@ void EditorNode::_dialog_display_load_error(String p_file, Error p_error) {
  				show_warning(vformat(TTR("Missing file '%s' or one of its dependencies."), p_file.get_file()));
  			} break;
@@ -321,6 +586,17 @@ index fc768f6f..d17a7791 100644
  }
  
  void EditorNode::_add_to_main_menu(const String &p_name, PopupMenu *p_menu) {
+@@ -8597,8 +8595,8 @@ void EditorNode::notify_settings_overrides_changed() {
+ }
+ 
+ // Returns the list of project settings to add to new projects. This is used by the
+-// project manager creation dialog, but also applies to empty `project.godot` files
+-// to cover the command line workflow of creating projects using `touch project.godot`.
++// project manager creation dialog, but also applies to empty `project.zenix` files
++// to cover the command line workflow of creating projects using `touch project.zenix`.
+ //
+ // This is used to set better defaults for new projects without affecting existing projects.
+ // Keep the list alphabetically sorted.
 @@ -9309,8 +9307,8 @@ EditorNode::EditorNode() {
  	ED_SHORTCUT_AND_COMMAND("editor/report_a_bug", TTRC("Report a Bug"));
  	ED_SHORTCUT_AND_COMMAND("editor/suggest_a_feature", TTRC("Suggest a Feature"));
@@ -341,6 +617,19 @@ index fc768f6f..d17a7791 100644
  
  		VBoxContainer *vbc = memnew(VBoxContainer);
  		disk_changed->add_child(vbc);
+diff --git a/editor/export/editor_export_platform.cpp b/editor/export/editor_export_platform.cpp
+index cbad34d9..cb25ccfa 100644
+--- a/editor/export/editor_export_platform.cpp
++++ b/editor/export/editor_export_platform.cpp
+@@ -1810,7 +1810,7 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
+ 	DirAccess::remove_file_or_error(engine_cfb);
+ 
+ 	save_info.path = "res://" + config_file;
+-	save_info.source_path = "res://project.godot";
++	save_info.source_path = "res://project.zenix";
+ 	err = save_proxy.save_file(p_preset, p_udata, save_info, data);
+ 	if (err != OK) {
+ 		return err;
 diff --git a/editor/export/export_template_manager.cpp b/editor/export/export_template_manager.cpp
 index eee7441f..d156b1a4 100644
 --- a/editor/export/export_template_manager.cpp
@@ -434,6 +723,23 @@ index 0088a6bf..81b8760d 100644
  	export_pck_zip->set_access(EditorFileDialog::ACCESS_FILESYSTEM);
  	export_pck_zip->set_file_mode(EditorFileDialog::FILE_MODE_SAVE_FILE);
  	add_child(export_pck_zip);
+diff --git a/editor/file_system/editor_file_system.cpp b/editor/file_system/editor_file_system.cpp
+index 7fab0d5d..4ed9c0f2 100644
+--- a/editor/file_system/editor_file_system.cpp
++++ b/editor/file_system/editor_file_system.cpp
+@@ -3512,10 +3512,10 @@ bool EditorFileSystem::_should_skip_directory(const String &p_path) {
+ 		return true;
+ 	}
+ 
+-	if (FileAccess::exists(p_path.path_join("project.godot"))) {
++	if (FileAccess::exists(p_path.path_join("project.zenix"))) {
+ 		// Skip if another project inside this.
+ 		if (EditorFileSystem::get_singleton() == nullptr || EditorFileSystem::get_singleton()->first_scan) {
+-			WARN_PRINT_ONCE(vformat("Detected another project.godot at %s. The folder will be ignored.", p_path));
++			WARN_PRINT_ONCE(vformat("Detected another project.zenix at %s. The folder will be ignored.", p_path));
+ 		}
+ 		return true;
+ 	}
 diff --git a/editor/gui/credits_roll.cpp b/editor/gui/credits_roll.cpp
 index 9a2188b1..5f2b93e7 100644
 --- a/editor/gui/credits_roll.cpp
@@ -687,9 +993,27 @@ index 4881c732..54efa470 100644
  
  		default: {
 diff --git a/editor/project_manager/project_dialog.cpp b/editor/project_manager/project_dialog.cpp
-index 82a82769..d7299b62 100644
+index 82a82769..2247d43a 100644
 --- a/editor/project_manager/project_dialog.cpp
 +++ b/editor/project_manager/project_dialog.cpp
+@@ -247,7 +247,7 @@ void ProjectDialog::_origin_path_changed() {
+ 	const String path = origin_path->get_text();
+ 	String new_path;
+ 
+-	if (path.get_file().strip_edges() == "project.godot") {
++	if (path.get_file().strip_edges() == "project.zenix") {
+ 		new_path = path.get_base_dir();
+ 	} else {
+ 		new_path = ProjectOperations::resolve_origin_path(path, is_origin_zip);
+@@ -292,7 +292,7 @@ void ProjectDialog::_browse_origin_path() {
+ 	fdialog_origin->set_file_mode(EditorFileDialog::FILE_MODE_OPEN_ANY);
+ 
+ 	fdialog_origin->clear_filters();
+-	fdialog_origin->add_filter("project.godot", vformat("%s %s", GODOT_VERSION_NAME, TTR("Project")));
++	fdialog_origin->add_filter("project.zenix", vformat("%s %s", GODOT_VERSION_NAME, TTR("Project")));
+ 
+ 	if (mode == MODE_IMPORT) {
+ 		fdialog_origin->add_filter("*.zip", TTR("ZIP File"));
 @@ -401,7 +401,7 @@ void ProjectDialog::ok_pressed() {
  			nonempty_confirmation = memnew(ConfirmationDialog);
  			nonempty_confirmation->set_flag(Window::FLAG_RESIZE_DISABLED, true);
@@ -699,8 +1023,21 @@ index 82a82769..d7299b62 100644
  			nonempty_confirmation->get_ok_button()->connect(SceneStringName(pressed), callable_mp(this, &ProjectDialog::_nonempty_confirmation_ok_pressed));
  			add_child(nonempty_confirmation);
  		}
+@@ -477,10 +477,10 @@ void ProjectDialog::ok_pressed() {
+ 		}
+ 
+ 		if (!changed_settings.is_empty()) {
+-			// Load project.godot as ConfigFile to set the new name.
++			// Load project.zenix as ConfigFile to set the new name.
+ 			Ref<ConfigFile> cfg;
+ 			cfg.instantiate();
+-			String project_godot = project_destination_path.path_join("project.godot");
++			String project_godot = project_destination_path.path_join("project.zenix");
+ 
+ 			err = cfg->load(project_godot);
+ 			if (err != OK) {
 diff --git a/editor/project_manager/project_list.cpp b/editor/project_manager/project_list.cpp
-index 5465bf69..9f962f61 100644
+index 5465bf69..4bb9d961 100644
 --- a/editor/project_manager/project_list.cpp
 +++ b/editor/project_manager/project_list.cpp
 @@ -315,11 +315,11 @@ void ProjectListItemControl::set_unsupported_features(PackedStringArray p_featur
@@ -729,7 +1066,14 @@ index 5465bf69..9f962f61 100644
  					project_different_version->set_focus_mode(FOCUS_ACCESSIBILITY);
  					project_different_version->set_tooltip_text(project_version_tooltip_text);
  					project_different_version->show();
-@@ -352,7 +352,7 @@ void ProjectListItemControl::set_unsupported_features(PackedStringArray p_featur
+@@ -346,13 +346,13 @@ void ProjectListItemControl::set_unsupported_features(PackedStringArray p_featur
+ 			i--;
+ 		}
+ 
+-		// This is actually triggered when the project.godot file's config_version
++		// This is actually triggered when the project.zenix file's config_version
+ 		// is less than 4, so perhaps it'd be more accurate to say the engine configuration
+ 		// file's version is not supported...? If the config/features array includes
  		// a proper version number, it will be displayed alongside the "unknown version"
  		// warning otherwise.
  		if (unknown_version) {
@@ -738,8 +1082,44 @@ index 5465bf69..9f962f61 100644
  		}
  		if (p_features.size() > 0) {
  			String unsupported_features_str = String(", ").join(p_features);
+@@ -775,7 +775,7 @@ void ProjectList::save_config() {
+ // Load project data from p_property_key and return it in a ProjectList::Item.
+ // p_favorite is passed directly into the Item.
+ ProjectList::Item ProjectList::load_project_data(const String &p_path, bool p_favorite) {
+-	String conf = p_path.path_join("project.godot");
++	String conf = p_path.path_join("project.zenix");
+ 	bool grayed = false;
+ 	bool missing = false;
+ 	bool recovery_mode = false;
+@@ -848,7 +848,7 @@ ProjectList::Item ProjectList::load_project_data(const String &p_path, bool p_fa
+ 			last_edited = *cached_time;
+ 		} else {
+ 			// The modification date marks the date the project was last edited.
+-			// This is because the `project.godot` file will always be modified
++			// This is because the `project.zenix` file will always be modified
+ 			// when editing a project (but not when running it).
+ 			last_edited = FileAccess::get_modified_time(conf);
+ 			modified_time_cache[p_path] = last_edited;
+@@ -1088,7 +1088,7 @@ void ProjectList::_scan_folder_recursive(const String &p_path, List<String> *r_p
+ 
+ 		if (da->current_is_dir() && n[0] != '.') {
+ 			_scan_folder_recursive(da->get_current_dir().path_join(n), r_projects, p_scan_active);
+-		} else if (n == "project.godot") {
++		} else if (n == "project.zenix") {
+ 			r_projects->push_back(da->get_current_dir());
+ 		}
+ 		n = da->get_next();
+@@ -1711,7 +1711,7 @@ void ProjectList::_global_menu_open_project(const Variant &p_tag) {
+ 	int idx = (int)p_tag;
+ 
+ 	if (idx >= 0 && idx < _projects.size()) {
+-		String conf = _projects[idx].path.path_join("project.godot");
++		String conf = _projects[idx].path.path_join("project.zenix");
+ 		List<String> args;
+ 		args.push_back(conf);
+ 		OS::get_singleton()->create_instance(args);
 diff --git a/editor/project_manager/project_manager.cpp b/editor/project_manager/project_manager.cpp
-index 27495730..5135afd5 100644
+index 27495730..e70e4051 100644
 --- a/editor/project_manager/project_manager.cpp
 +++ b/editor/project_manager/project_manager.cpp
 @@ -126,8 +126,8 @@ void ProjectManager::_notification(int p_what) {
@@ -753,24 +1133,39 @@ index 27495730..5135afd5 100644
  			empty_list_message->set_text(vformat("[center][b]%s[/b] %s[/center]", line1, line2));
  
  			_titlebar_resized();
+@@ -620,7 +620,7 @@ void ProjectManager::_open_selected_projects() {
+ 
+ 	const HashSet<String> &selected_list = project_list->get_selected_project_keys();
+ 	for (const String &path : selected_list) {
+-		String conf = path.path_join("project.godot");
++		String conf = path.path_join("project.zenix");
+ 
+ 		if (!FileAccess::exists(conf)) {
+ 			loading_label->hide();
 @@ -703,7 +703,7 @@ void ProjectManager::_open_selected_projects_check_warnings() {
  
  	// Check if the config_version property was empty or 0.
  	if (config_version == 0) {
 -		ask_update_label->set_text(vformat(TTR("The selected project \"%s\" does not specify its supported Godot version in its configuration file (\"project.godot\").\n\nProject path: %s\n\nIf you proceed with opening it, it will be converted to Godot's current configuration file format.\n\nWarning: You won't be able to open the project with previous versions of the engine anymore."), project.project_name, project.path));
-+		ask_update_label->set_text(vformat(TTR("The selected project \"%s\" does not specify its supported ZENIX version in its configuration file (\"project.godot\").\n\nProject path: %s\n\nIf you proceed with opening it, it will be converted to ZENIX's current configuration file format.\n\nWarning: You won't be able to open the project with previous versions of the engine anymore."), project.project_name, project.path));
++		ask_update_label->set_text(vformat(TTR("The selected project \"%s\" does not specify its supported ZENIX version in its configuration file (\"project.zenix\").\n\nProject path: %s\n\nIf you proceed with opening it, it will be converted to ZENIX's current configuration file format.\n\nWarning: You won't be able to open the project with previous versions of the engine anymore."), project.project_name, project.path));
  		ask_update_settings->popup_centered(popup_min_size);
  		return;
  	}
-@@ -711,7 +711,7 @@ void ProjectManager::_open_selected_projects_check_warnings() {
+@@ -711,11 +711,11 @@ void ProjectManager::_open_selected_projects_check_warnings() {
  	if (config_version < ProjectSettings::CONFIG_VERSION) {
  		if (config_version == GODOT4_CONFIG_VERSION - 1 && ProjectSettings::CONFIG_VERSION == GODOT4_CONFIG_VERSION) { // Conversion from Godot 3 to 4.
  			full_convert_button->show();
 -			ask_update_label->set_text(vformat(TTR("The selected project \"%s\" was generated by Godot 3.x, and needs to be converted for Godot 4.x.\n\nProject path: %s\n\nYou have three options:\n- Convert only the configuration file (\"project.godot\"). Use this to open the project without attempting to convert its scenes, resources and scripts.\n- Convert the entire project including its scenes, resources and scripts (recommended if you are upgrading).\n- Do nothing and go back.\n\nWarning: If you select a conversion option, you won't be able to open the project with previous versions of the engine anymore."), project.project_name, project.path));
-+			ask_update_label->set_text(vformat(TTR("The selected project \"%s\" was generated by ZENIX 3.x, and needs to be converted for ZENIX 4.x.\n\nProject path: %s\n\nYou have three options:\n- Convert only the configuration file (\"project.godot\"). Use this to open the project without attempting to convert its scenes, resources and scripts.\n- Convert the entire project including its scenes, resources and scripts (recommended if you are upgrading).\n- Do nothing and go back.\n\nWarning: If you select a conversion option, you won't be able to open the project with previous versions of the engine anymore."), project.project_name, project.path));
- 			ask_update_settings->get_ok_button()->set_text(TTRC("Convert project.godot Only"));
+-			ask_update_settings->get_ok_button()->set_text(TTRC("Convert project.godot Only"));
++			ask_update_label->set_text(vformat(TTR("The selected project \"%s\" was generated by ZENIX 3.x, and needs to be converted for ZENIX 4.x.\n\nProject path: %s\n\nYou have three options:\n- Convert only the configuration file (\"project.zenix\"). Use this to open the project without attempting to convert its scenes, resources and scripts.\n- Convert the entire project including its scenes, resources and scripts (recommended if you are upgrading).\n- Do nothing and go back.\n\nWarning: If you select a conversion option, you won't be able to open the project with previous versions of the engine anymore."), project.project_name, project.path));
++			ask_update_settings->get_ok_button()->set_text(TTRC("Convert project.zenix Only"));
  		} else {
  			ask_update_label->set_text(vformat(TTR("The selected project \"%s\" was generated by an older engine version, and needs to be converted for this version.\n\nProject path: %s\n\nDo you want to convert it?\n\nWarning: You won't be able to open the project with previous versions of the engine anymore."), project.project_name, project.path));
+-			ask_update_settings->get_ok_button()->set_text(TTRC("Convert project.godot"));
++			ask_update_settings->get_ok_button()->set_text(TTRC("Convert project.zenix"));
+ 		}
+ 		ask_update_backup->show();
+ 		migration_guide_button->show();
 @@ -735,11 +735,11 @@ void ProjectManager::_open_selected_projects_check_warnings() {
  			const String &feature = unsupported_features[i];
  			if (feature == "Double Precision") {
@@ -820,6 +1215,15 @@ index 27495730..5135afd5 100644
  }
  #endif // WEB_ENABLED
  
+@@ -1229,7 +1229,7 @@ void ProjectManager::_apply_project_tags() {
+ 		}
+ 	}
+ 
+-	const String project_godot = project_list->get_selected_projects()[0].path.path_join("project.godot");
++	const String project_godot = project_list->get_selected_projects()[0].path.path_join("project.zenix");
+ 	ProjectSettings *cfg = memnew(ProjectSettings(project_godot));
+ 	if (!cfg->is_project_loaded()) {
+ 		memdelete(cfg);
 @@ -1578,7 +1578,7 @@ void ProjectManager::_titlebar_resized() {
  }
  
@@ -838,7 +1242,15 @@ index 27495730..5135afd5 100644
  		left_hbox->add_child(title_bar_logo);
  		title_bar_logo->connect(SceneStringName(pressed), callable_mp(this, &ProjectManager::_show_about));
  
-@@ -2156,7 +2156,7 @@ ProjectManager::ProjectManager() {
+@@ -2025,6 +2025,7 @@ ProjectManager::ProjectManager() {
+ 			donate_btn = memnew(Button);
+ 			donate_btn->set_text(TTRC("Donate"));
+ 			donate_btn->connect(SceneStringName(pressed), callable_mp(this, &ProjectManager::_open_donate_page));
++			donate_btn->hide(); // ZENIX: no donate button on the home screen
+ 			project_list_sidebar->add_child(donate_btn);
+ 
+ #ifdef WEB_ENABLED
+@@ -2156,7 +2157,7 @@ ProjectManager::ProjectManager() {
  
  		ask_full_convert_dialog = memnew(ConfirmationDialog);
  		ask_full_convert_dialog->set_autowrap(true);
@@ -847,7 +1259,7 @@ index 27495730..5135afd5 100644
  		ask_full_convert_dialog->connect(SceneStringName(confirmed), callable_mp(this, &ProjectManager::_perform_full_project_conversion));
  		add_child(ask_full_convert_dialog);
  
-@@ -2298,7 +2298,7 @@ ProjectManager::ProjectManager() {
+@@ -2298,7 +2299,7 @@ ProjectManager::ProjectManager() {
  
  		Ref<DirAccess> dir_access = DirAccess::create(DirAccess::AccessType::ACCESS_FILESYSTEM);
  
@@ -857,9 +1269,50 @@ index 27495730..5135afd5 100644
  			Error error = dir_access->make_dir_recursive(default_project_path);
  			if (error != OK) {
 diff --git a/editor/project_manager/project_operations.cpp b/editor/project_manager/project_operations.cpp
-index e69e68d4..e099502e 100644
+index e69e68d4..1b2cdd4f 100644
 --- a/editor/project_manager/project_operations.cpp
 +++ b/editor/project_manager/project_operations.cpp
+@@ -91,7 +91,7 @@ Error ProjectOperations::validate_origin_zip(const String &p_path, String &r_zip
+ 			continue;
+ 		}
+ 
+-		if (name.get_file() == "project.godot") {
++		if (name.get_file() == "project.zenix") {
+ 			r_zip_root = name.get_base_dir();
+ 			if (!r_zip_root.ends_with("/")) {
+ 				r_zip_root += "/";
+@@ -105,7 +105,7 @@ Error ProjectOperations::validate_origin_zip(const String &p_path, String &r_zip
+ 	unzClose(pkg);
+ 
+ 	if (ret == UNZ_END_OF_LIST_OF_FILE) {
+-		r_err_str = TTRC("Invalid \".zip\" project file; it doesn't contain a \"project.godot\" file.");
++		r_err_str = TTRC("Invalid \".zip\" project file; it doesn't contain a \"project.zenix\" file.");
+ 		return ERR_FILE_NOT_FOUND;
+ 	}
+ 	return OK;
+@@ -114,11 +114,11 @@ Error ProjectOperations::validate_origin_zip(const String &p_path, String &r_zip
+ Error ProjectOperations::validate_origin_folder(const String &p_path, String &r_err_str) {
+ 	Ref<DirAccess> d = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
+ 
+-	if (d->dir_exists(p_path) && d->file_exists(p_path.path_join("project.godot"))) {
++	if (d->dir_exists(p_path) && d->file_exists(p_path.path_join("project.zenix"))) {
+ 		return OK;
+ 	}
+ 
+-	r_err_str = TTRC("Please choose a \"project.godot\", a directory with one, or a \".zip\" file.");
++	r_err_str = TTRC("Please choose a \"project.zenix\", a directory with one, or a \".zip\" file.");
+ 	return FAILED;
+ }
+ 
+@@ -264,7 +264,7 @@ Error ProjectOperations::create_project(const String &p_path, const HashMap<Stri
+ 
+ 	merge_project_settings(extra_settings, initial_settings);
+ 
+-	Error err = ProjectSettings::get_singleton()->save_custom(p_path.path_join("project.godot"), initial_settings, Vector<String>(), false);
++	Error err = ProjectSettings::get_singleton()->save_custom(p_path.path_join("project.zenix"), initial_settings, Vector<String>(), false);
+ 	if (err != OK) {
+ 		return ERR_FILE_CANT_WRITE;
+ 	}
 @@ -417,7 +417,11 @@ Error ProjectOperations::edit_existing_project_settings(const HashMap<String, Va
  
  String ProjectOperations::get_default_project_path() {
@@ -873,10 +1326,110 @@ index e69e68d4..e099502e 100644
  		return OS::get_singleton()->has_environment("HOME") ? OS::get_singleton()->get_environment("HOME") : OS::get_singleton()->get_system_dir(OS::SYSTEM_DIR_DOCUMENTS);
  	}
  	return path;
+diff --git a/editor/project_upgrade/project_converter_3_to_4.cpp b/editor/project_upgrade/project_converter_3_to_4.cpp
+index cb749ccc..4f2c16bd 100644
+--- a/editor/project_upgrade/project_converter_3_to_4.cpp
++++ b/editor/project_upgrade/project_converter_3_to_4.cpp
+@@ -199,7 +199,7 @@ public:
+ 			for (unsigned int current_index = 0; RenamesMap3To4::project_settings_renames[current_index][0]; current_index++) {
+ 				project_settings_regexes.push_back(memnew(RegEx(String("\\b") + RenamesMap3To4::project_settings_renames[current_index][0] + "\\b")));
+ 			}
+-			// Project Settings in project.godot.
++			// Project Settings in project.zenix.
+ 			for (unsigned int current_index = 0; RenamesMap3To4::project_godot_renames[current_index][0]; current_index++) {
+ 				project_godot_regexes.push_back(memnew(RegEx(String("\\b") + RenamesMap3To4::project_godot_renames[current_index][0] + "\\b")));
+ 			}
+@@ -291,16 +291,16 @@ bool ProjectConverter3To4::convert() {
+ 	{
+ 		String converter_text = "; Project was converted by built-in tool to Godot 4";
+ 
+-		ERR_FAIL_COND_V_MSG(!FileAccess::exists("project.godot"), false, "Current working directory doesn't contain a \"project.godot\" file for a Godot 3 project.");
++		ERR_FAIL_COND_V_MSG(!FileAccess::exists("project.zenix"), false, "Current working directory doesn't contain a \"project.zenix\" file for a Godot 3 project.");
+ 
+ 		Error err = OK;
+-		String project_godot_content = FileAccess::get_file_as_string("project.godot", &err);
++		String project_godot_content = FileAccess::get_file_as_string("project.zenix", &err);
+ 
+-		ERR_FAIL_COND_V_MSG(err != OK, false, "Unable to read \"project.godot\".");
++		ERR_FAIL_COND_V_MSG(err != OK, false, "Unable to read \"project.zenix\".");
+ 		ERR_FAIL_COND_V_MSG(project_godot_content.contains(converter_text), false, "Project was already converted with this tool.");
+ 
+-		Ref<FileAccess> file = FileAccess::open("project.godot", FileAccess::WRITE);
+-		ERR_FAIL_COND_V_MSG(file.is_null(), false, "Unable to open \"project.godot\".");
++		Ref<FileAccess> file = FileAccess::open("project.zenix", FileAccess::WRITE);
++		ERR_FAIL_COND_V_MSG(file.is_null(), false, "Unable to open \"project.zenix\".");
+ 
+ 		file->store_string(converter_text + "\n" + project_godot_content);
+ 	}
+@@ -407,7 +407,7 @@ bool ProjectConverter3To4::convert() {
+ 				rename_common(RenamesMap3To4::builtin_types_renames, reg_container.builtin_types_regexes, source_lines);
+ 
+ 				custom_rename(source_lines, "\\.shader", ".gdshader");
+-			} else if (file_name.ends_with("project.godot")) {
++			} else if (file_name.ends_with("project.zenix")) {
+ 				rename_common(RenamesMap3To4::project_godot_renames, reg_container.project_godot_regexes, source_lines);
+ 				rename_common(RenamesMap3To4::builtin_types_renames, reg_container.builtin_types_regexes, source_lines);
+ 				rename_input_map_scancode(source_lines, reg_container);
+@@ -498,12 +498,12 @@ bool ProjectConverter3To4::validate_conversion() {
+ 	{
+ 		String conventer_text = "; Project was converted by built-in tool to Godot 4";
+ 
+-		ERR_FAIL_COND_V_MSG(!FileAccess::exists("project.godot"), false, "Current directory doesn't contain any Godot 3 project");
++		ERR_FAIL_COND_V_MSG(!FileAccess::exists("project.zenix"), false, "Current directory doesn't contain any Godot 3 project");
+ 
+ 		Error err = OK;
+-		String project_godot_content = FileAccess::get_file_as_string("project.godot", &err);
++		String project_godot_content = FileAccess::get_file_as_string("project.zenix", &err);
+ 
+-		ERR_FAIL_COND_V_MSG(err != OK, false, "Failed to read content of \"project.godot\" file.");
++		ERR_FAIL_COND_V_MSG(err != OK, false, "Failed to read content of \"project.zenix\" file.");
+ 		ERR_FAIL_COND_V_MSG(project_godot_content.contains(conventer_text), false, "Project already was converted with this tool.");
+ 	}
+ 
+@@ -594,7 +594,7 @@ bool ProjectConverter3To4::validate_conversion() {
+ 				changed_elements.append_array(check_for_rename_common(RenamesMap3To4::builtin_types_renames, reg_container.builtin_types_regexes, lines));
+ 
+ 				changed_elements.append_array(check_for_custom_rename(lines, "\\.shader", ".gdshader"));
+-			} else if (file_name.ends_with("project.godot")) {
++			} else if (file_name.ends_with("project.zenix")) {
+ 				changed_elements.append_array(check_for_rename_common(RenamesMap3To4::project_godot_renames, reg_container.project_godot_regexes, lines));
+ 				changed_elements.append_array(check_for_rename_common(RenamesMap3To4::builtin_types_renames, reg_container.builtin_types_regexes, lines));
+ 				changed_elements.append_array(check_for_rename_input_map_scancode(lines, reg_container));
+diff --git a/editor/project_upgrade/renames_map_3_to_4.cpp b/editor/project_upgrade/renames_map_3_to_4.cpp
+index 31a6a194..97ec12c7 100644
+--- a/editor/project_upgrade/renames_map_3_to_4.cpp
++++ b/editor/project_upgrade/renames_map_3_to_4.cpp
+@@ -1321,9 +1321,9 @@ const char *RenamesMap3To4::csharp_signals_renames[][2] = {
+ };
+ 
+ const char *RenamesMap3To4::project_settings_renames[][2] = {
+-	// Project setting paths in scripts include the category, but in project.godot,
++	// Project setting paths in scripts include the category, but in project.zenix,
+ 	// the category is the section delimiter, so we need to support the paths without it.
+-	// The project.godot remaps are defined in the project_godot_renames, keep them in sync!
++	// The project.zenix remaps are defined in the project_godot_renames, keep them in sync!
+ 	{ "audio/channel_disable_threshold_db", "audio/buses/channel_disable_threshold_db" },
+ 	{ "audio/channel_disable_time", "audio/buses/channel_disable_time" },
+ 	{ "audio/default_bus_layout", "audio/buses/default_bus_layout" },
 diff --git a/editor/run/editor_run_bar.cpp b/editor/run/editor_run_bar.cpp
-index 268045e9..cecc7795 100644
+index 268045e9..fe91f4bb 100644
 --- a/editor/run/editor_run_bar.cpp
 +++ b/editor/run/editor_run_bar.cpp
+@@ -267,11 +267,11 @@ void EditorRunBar::_run_scene(const String &p_scene_path, const Vector<String> &
+ 
+ 	String resource_path = ProjectSettings::get_singleton()->get_resource_path();
+ 	if (!resource_path.is_empty()) {
+-		String project_file_path = resource_path.path_join("project.godot");
++		String project_file_path = resource_path.path_join("project.zenix");
+ 		if (!FileAccess::exists(project_file_path)) {
+-			// TODO: Try to recover the "project.godot" file using ProjectSettings::get_singleton()->save()
++			// TODO: Try to recover the "project.zenix" file using ProjectSettings::get_singleton()->save()
+ 			EditorNode::get_singleton()->show_warning(
+-					TTRC("Failed to run the project because the project.godot file is missing."),
++					TTRC("Failed to run the project because the project.zenix file is missing."),
+ 					TTRC("Error!"));
+ 			return;
+ 		}
 @@ -589,7 +589,7 @@ EditorRunBar::EditorRunBar() {
  		recovery_mode_popup->set_min_size(Size2(550, 70) * EDSCALE);
  		recovery_mode_popup->set_title(TTR("Recovery Mode"));
@@ -900,7 +1453,7 @@ index 8062d2c2..b3f2d892 100644
  		} break;
  		case NOTIFICATION_ENTER_TREE: {
 diff --git a/editor/script/script_create_dialog.cpp b/editor/script/script_create_dialog.cpp
-index 73c8376b..7e260d12 100644
+index 73c8376b..eb737e2a 100644
 --- a/editor/script/script_create_dialog.cpp
 +++ b/editor/script/script_create_dialog.cpp
 @@ -188,6 +188,14 @@ String ScriptCreateDialog::_adjust_file_path(const String &p_base_path) const {
@@ -961,7 +1514,18 @@ index 73c8376b..7e260d12 100644
  	Ref<Script> scr;
  
  	const ScriptLanguage::ScriptTemplate sinfo = _get_current_template();
-@@ -418,6 +453,17 @@ void ScriptCreateDialog::_load_exist() {
+@@ -382,6 +417,10 @@ void ScriptCreateDialog::_create_new() {
+ 
+ 	String class_name = file_path->get_text().get_file().get_basename();
+ 	scr = ScriptServer::get_language(language_menu->get_selected())->make_template(sinfo.content, class_name, parent_class);
++	// ZENIX: .zen files get a ZEN script template (not GDScript code).
++	if (!is_built_in && file_path->get_text().ends_with(".zen") && scr.is_valid()) {
++		scr->set_source_code("use " + parent_class + "\ncalled " + class_name + "\n\nstart:\n    say \"Hello\"\n\nframe (delta):\n    pass\n");
++	}
+ 
+ 	if (is_built_in) {
+ 		scr->set_name(built_in_name->get_text());
+@@ -418,6 +457,17 @@ void ScriptCreateDialog::_load_exist() {
  void ScriptCreateDialog::_language_changed(int l) {
  	language = ScriptServer::get_language(l);
  	if (language == nullptr) {
@@ -979,7 +1543,7 @@ index 73c8376b..7e260d12 100644
  		return;
  	}
  
-@@ -470,7 +516,12 @@ void ScriptCreateDialog::_browse_path(bool browse_parent, bool p_save) {
+@@ -470,7 +520,12 @@ void ScriptCreateDialog::_browse_path(bool browse_parent, bool p_save) {
  	file_browse->set_customization_flag_enabled(FileDialog::CUSTOMIZATION_OVERWRITE_WARNING, false);
  
  	file_browse->clear_filters();
@@ -993,7 +1557,7 @@ index 73c8376b..7e260d12 100644
  
  	file_browse->set_current_path(file_path->get_text());
  	file_browse->popup_file_dialog();
-@@ -901,6 +952,10 @@ ScriptCreateDialog::ScriptCreateDialog() {
+@@ -901,6 +956,10 @@ ScriptCreateDialog::ScriptCreateDialog() {
  			default_language = i;
  		}
  	}
@@ -1050,6 +1614,19 @@ index 84f2b86a..1680f762 100644
  
  		VBoxContainer *vbc = memnew(VBoxContainer);
  		disk_changed->add_child(vbc);
+diff --git a/editor/script/syntax_highlighters.h b/editor/script/syntax_highlighters.h
+index 09d2b586..b41ba898 100644
+--- a/editor/script/syntax_highlighters.h
++++ b/editor/script/syntax_highlighters.h
+@@ -131,7 +131,7 @@ public:
+ 	virtual Dictionary _get_line_syntax_highlighting_impl(int p_line) override { return highlighter->get_line_syntax_highlighting(p_line); }
+ 
+ 	// While not explicitly designed for those formats, this highlighter happens
+-	// to handle TSCN, TRES, `project.godot` well. We can expose it in case the
++	// to handle TSCN, TRES, `project.zenix` well. We can expose it in case the
+ 	// user opens one of these using the script editor (which can be done using
+ 	// the All Files filter).
+ 	virtual PackedStringArray _get_supported_languages() const override { return PackedStringArray{ "ini", "cfg", "tscn", "tres", "godot" }; }
 diff --git a/editor/settings/editor_build_profile.cpp b/editor/settings/editor_build_profile.cpp
 index 289accb8..862cc754 100644
 --- a/editor/settings/editor_build_profile.cpp
@@ -1101,7 +1678,7 @@ index fc0548e1..b3a32072 100644
  	export_profile->set_title(TTRC("Export Profile"));
  	export_profile->set_access(EditorFileDialog::ACCESS_FILESYSTEM);
 diff --git a/editor/settings/editor_settings.cpp b/editor/settings/editor_settings.cpp
-index 85684b55..871c2ab0 100644
+index 85684b55..230fb186 100644
 --- a/editor/settings/editor_settings.cpp
 +++ b/editor/settings/editor_settings.cpp
 @@ -623,8 +623,8 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
@@ -1123,6 +1700,30 @@ index 85684b55..871c2ab0 100644
  	_initial_set("text_editor/behavior/general/find_in_file_extensions", extensions);
  
  	// Behavior: Navigation
+@@ -1168,6 +1169,10 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
+ #endif
+ 	EDITOR_SETTING_BASIC(Variant::INT, PROPERTY_HINT_ENUM, "network/connection/network_mode", network_mode, "Offline,Online");
+ 
++	// ZENIX: MCP server
++	EDITOR_SETTING_BASIC(Variant::BOOL, PROPERTY_HINT_NONE, "network/mcp/enabled", false, "")
++	EDITOR_SETTING_BASIC(Variant::STRING, PROPERTY_HINT_NONE, "network/mcp/url", "https://zenix-mcp.netlify.app/mcp", "")
++
+ 	// HTTP Proxy
+ 	_initial_set("network/http_proxy/host", "");
+ 	EDITOR_SETTING(Variant::INT, PROPERTY_HINT_RANGE, "network/http_proxy/port", 8080, "1,65535,1")
+diff --git a/editor/settings/project_settings_editor.cpp b/editor/settings/project_settings_editor.cpp
+index 44f05586..35c88485 100644
+--- a/editor/settings/project_settings_editor.cpp
++++ b/editor/settings/project_settings_editor.cpp
+@@ -708,7 +708,7 @@ void ProjectSettingsEditor::_bind_methods() {
+ 
+ ProjectSettingsEditor::ProjectSettingsEditor(EditorData *p_data) {
+ 	singleton = this;
+-	set_title(TTRC("Project Settings (project.godot)"));
++	set_title(TTRC("Project Settings (project.zenix)"));
+ 	set_flag(FLAG_MAXIMIZE_DISABLED, false);
+ 	set_clamp_to_embedder(true);
+ 
 diff --git a/editor/shader/text_shader_language_plugin.cpp b/editor/shader/text_shader_language_plugin.cpp
 index 1d0fe539..38416999 100644
 --- a/editor/shader/text_shader_language_plugin.cpp
@@ -1178,6 +1779,19 @@ index dcb2070e..03067c15 100644
  		p_config.disabled_border_color = p_config.mono_color.inverted().lerp(p_config.base_color, 0.7);
  		p_config.disabled_bg_color = p_config.mono_color.inverted().lerp(p_config.base_color, 0.9);
  		p_config.separator_color = p_config.dark_theme ? Color(0, 0, 0, 0.4) : Color(0, 0, 0, 0.2);
+diff --git a/editor/version_control/version_control_editor_plugin.cpp b/editor/version_control/version_control_editor_plugin.cpp
+index 104aa146..904b4783 100644
+--- a/editor/version_control/version_control_editor_plugin.cpp
++++ b/editor/version_control/version_control_editor_plugin.cpp
+@@ -459,7 +459,7 @@ void VersionControlEditorPlugin::_discard_file(const String &p_file_path, Editor
+ 		CHECK_PLUGIN_INITIALIZED();
+ 		EditorVCSInterface::get_singleton()->discard_file(p_file_path);
+ 	}
+-	// FIXIT: The project.godot file shows weird behavior
++	// FIXIT: The project.zenix file shows weird behavior
+ 	EditorFileSystem::get_singleton()->update_file(p_file_path);
+ }
+ 
 diff --git a/main/app_icon.png b/main/app_icon.png
 index 2f81dc8629f69763a42819f003894de2beb8aab3..3ca999c17458816edd2ff675fa92871b04e463a4 100644
 GIT binary patch
@@ -1363,9 +1977,65 @@ zADnGmj$``e|KGIBN;dz$81l@Fg0Iz|Ki!z#z-#bYw1KwJCfddkEc!y9Vk#F11OkCT
 kAP@)y0)apv5JU`r2j{8galPl4`v3p{07*qoM6N<$g1(zrBme*a
 
 diff --git a/main/main.cpp b/main/main.cpp
-index 5af70ec2..4b75a8ed 100644
+index 5af70ec2..a668ac0a 100644
 --- a/main/main.cpp
 +++ b/main/main.cpp
+@@ -477,7 +477,7 @@ void Main::print_help(const char *p_binary) {
+ 	print_help_copyright("(c) 2014-present Godot Engine contributors. (c) 2007-present Juan Linietsky, Ariel Manzur.");
+ 
+ 	print_help_title("Usage");
+-	OS::get_singleton()->print("  %s \u001b[96m[options] [path to \"project.godot\" file]\u001b[0m\n", p_binary);
++	OS::get_singleton()->print("  %s \u001b[96m[options] [path to \"project.zenix\" file]\u001b[0m\n", p_binary);
+ 
+ #if defined(TOOLS_ENABLED)
+ 	print_help_title("Option legend (this build = editor)");
+@@ -521,7 +521,7 @@ void Main::print_help(const char *p_binary) {
+ 	print_help_option("--quit-after <int>", "Quit after the given number of iterations. Set to 0 to disable.\n");
+ 	print_help_option("-l, --language <locale>", "Use a specific locale (<locale> being a two-letter code).\n");
+ #if defined(OVERRIDE_PATH_ENABLED)
+-	print_help_option("--path <directory>", "Path to a project (<directory> must contain a \"project.godot\" file).\n", CLI_OPTION_AVAILABILITY_TEMPLATE_UNSAFE);
++	print_help_option("--path <directory>", "Path to a project (<directory> must contain a \"project.zenix\" file).\n", CLI_OPTION_AVAILABILITY_TEMPLATE_UNSAFE);
+ 	print_help_option("--scene <path>", "Path or UID of a scene in the project that should be started.\n", CLI_OPTION_AVAILABILITY_TEMPLATE_UNSAFE);
+ #endif // defined(OVERRIDE_PATH_ENABLED)
+ #if defined(OVERRIDE_PATH_ENABLED) || defined(ANDROID_ENABLED) || defined(WEB_ENABLED)
+@@ -1765,7 +1765,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
+ 				OS::get_singleton()->print("Missing number of iterations, aborting.\n");
+ 				goto error;
+ 			}
+-		} else if (arg.ends_with("project.godot")) {
++		} else if (arg.ends_with("project.zenix")) {
+ #if defined(OVERRIDE_PATH_ENABLED)
+ 			String path;
+ 			String file = arg;
+@@ -1785,7 +1785,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
+ #endif
+ #else
+ 			ERR_PRINT(
+-					"`project.godot` path was specified on the command line, but this Godot binary was compiled without support for path overrides. Aborting.\n"
++					"`project.zenix` path was specified on the command line, but this Godot binary was compiled without support for path overrides. Aborting.\n"
+ 					"To be able to use it, use the `disable_path_overrides=no` SCons option when compiling Godot.\n");
+ 			goto error;
+ #endif // defined(OVERRIDE_PATH_ENABLED)
+@@ -2072,7 +2072,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
+ 
+ #ifdef DEBUG_ENABLED
+ 	// Network file system needs to be configured before globals, since globals are based on the
+-	// 'project.godot' file which will only be available through the network if this is enabled
++	// 'project.zenix' file which will only be available through the network if this is enabled
+ 	if (!remotefs.is_empty()) {
+ 		int port;
+ 		if (remotefs.contains_char(':')) {
+@@ -2106,8 +2106,8 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
+ 
+ 		if (FileAccess::exists(old_cwd.path_join(exec_basename + ".pck"))) {
+ 			error_msg += "\"" + exec_basename + ".pck\" was found in the current working directory. To be able to load a project from the CWD, use the `disable_path_overrides=no` SCons option when compiling Godot.\n";
+-		} else if (FileAccess::exists(old_cwd.path_join("project.godot"))) {
+-			error_msg += "\"project.godot\" was found in the current working directory. To be able to load a project from the CWD, use the `disable_path_overrides=no` SCons option when compiling Godot.\n";
++		} else if (FileAccess::exists(old_cwd.path_join("project.zenix"))) {
++			error_msg += "\"project.zenix\" was found in the current working directory. To be able to load a project from the CWD, use the `disable_path_overrides=no` SCons option when compiling Godot.\n";
+ 		} else {
+ 			error_msg += "If you've renamed the executable, the associated .pck file should also be renamed to match the executable's name (without the extension).\n";
+ 		}
 @@ -2501,7 +2501,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
  		renderer_hints += ",";
  	}
@@ -1375,6 +2045,24 @@ index 5af70ec2..4b75a8ed 100644
  #endif // MOBILE_RD_ENABLED
  #endif
  
+@@ -2816,7 +2816,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
+ 	GLOBAL_DEF_NOVAL(PropertyInfo(Variant::STRING, "display/display_server/driver.macos", PROPERTY_HINT_ENUM, "default,macos,headless"), "default");
+ 
+ 	GLOBAL_DEF_RST_NOVAL("audio/driver/driver", AudioDriverManager::get_driver(0)->get_name());
+-	if (audio_driver.is_empty()) { // Specified in project.godot.
++	if (audio_driver.is_empty()) { // Specified in project.zenix.
+ #ifndef WEB_ENABLED
+ 		if (project_manager) {
+ 			// The project manager doesn't need to play sound (TTS audio output is not emitted by Godot, but by the system itself).
+@@ -3590,7 +3590,7 @@ Error Main::setup2(bool p_show_boot_logo) {
+ 		}
+ #endif
+ 
+-		if (tablet_driver.is_empty()) { // specified in project.godot
++		if (tablet_driver.is_empty()) { // specified in project.zenix
+ 			tablet_driver = GLOBAL_GET("input_devices/pen_tablet/driver");
+ 			if (tablet_driver.is_empty()) {
+ 				tablet_driver = DisplayServer::get_singleton()->tablet_get_driver_name(0);
 diff --git a/main/main_builders.py b/main/main_builders.py
 index 78041ce4..4e61e246 100644
 --- a/main/main_builders.py
@@ -2730,6 +3418,19 @@ B;W_{S
 literal 0
 HcmV?d00001
 
+diff --git a/misc/dist/linux/org.godotengine.Godot.xml b/misc/dist/linux/org.godotengine.Godot.xml
+index d4452018..5df583a8 100644
+--- a/misc/dist/linux/org.godotengine.Godot.xml
++++ b/misc/dist/linux/org.godotengine.Godot.xml
+@@ -4,7 +4,7 @@
+     <comment>Godot Engine project</comment>
+     <sub-class-of type="text/plain"/>
+     <icon name="x-godot-project"/>
+-    <glob pattern="project.godot"/>
++    <glob pattern="project.zenix"/>
+   </mime-type>
+ 
+   <mime-type type="application/x-godot-resource">
 diff --git a/misc/logo/icon.png b/misc/logo/icon.png
 index c4ca72e7510fbdb1b77f41c550a13591caae382e..2a96dae44e9131bdb347a11f52b038f876f1e6c0 100644
 GIT binary patch
@@ -55026,18 +55727,9 @@ index 00000000..5f184319
 +	ROUGHNESS = 0.85;
 +}
 diff --git a/modules/gdscript/gdscript.cpp b/modules/gdscript/gdscript.cpp
-index 51b922fe..f0568d63 100644
+index 51b922fe..a75866b7 100644
 --- a/modules/gdscript/gdscript.cpp
 +++ b/modules/gdscript/gdscript.cpp
-@@ -2090,7 +2090,7 @@ GDScriptInstance::~GDScriptInstance() {
- GDScriptLanguage *GDScriptLanguage::singleton = nullptr;
- 
- String GDScriptLanguage::get_name() const {
--	return "GDScript";
-+	return "GDScript (.zen)";
- }
- 
- /* LANGUAGE FUNCTIONS */
 @@ -2225,11 +2225,11 @@ void GDScriptLanguage::_extension_unloading(const Ref<GDExtension> &p_extension)
  #endif
  
@@ -55490,9 +56182,18 @@ index 56915acc..3d7ab2d3 100644
              <intent-filter>
                  <action android:name="android.intent.action.VIEW" />
 diff --git a/platform/android/java/editor/src/main/java/org/godotengine/editor/BaseGodotEditor.kt b/platform/android/java/editor/src/main/java/org/godotengine/editor/BaseGodotEditor.kt
-index 1b495fd5..46c2a9fa 100644
+index 1b495fd5..bba39fdd 100644
 --- a/platform/android/java/editor/src/main/java/org/godotengine/editor/BaseGodotEditor.kt
 +++ b/platform/android/java/editor/src/main/java/org/godotengine/editor/BaseGodotEditor.kt
+@@ -526,7 +526,7 @@ abstract class BaseGodotEditor : GodotActivity(), GameMenuFragment.GameMenuListe
+ 									}
+ 								}
+ 
+-								val projectMetadata = File(benchmarkDir, "project.godot")
++								val projectMetadata = File(benchmarkDir, "project.zenix")
+ 								if (projectMetadata.createNewFile()) {
+ 									Log.v(TAG, "Created project metadata file: $projectMetadata")
+ 								}
 @@ -613,6 +613,10 @@ abstract class BaseGodotEditor : GodotActivity(), GameMenuFragment.GameMenuListe
  	}
  
