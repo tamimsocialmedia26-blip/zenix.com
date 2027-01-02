@@ -54992,6 +54992,39 @@ index 00000000..0f51abb0
 +
 +	ALPHA = clamp(mix_amount + 0.25, 0.0, 1.0);
 +}
+diff --git a/misc/zenix/zenix_wind.zenshader b/misc/zenix/zenix_wind.zenshader
+new file mode 100644
+index 00000000..5f184319
+--- /dev/null
++++ b/misc/zenix/zenix_wind.zenshader
+@@ -0,0 +1,27 @@
++shader_type spatial;
++// ZENIX - real wind (sway) for grass, leaves, flags, cloth.
++// Vertex shader: objects bend with the wind; no texture needed.
++
++uniform vec3 wind_direction = vec3(1.0, 0.0, 0.4);
++uniform float wind_strength : hint_range(0.0, 2.0) = 0.35;
++uniform float wind_speed : hint_range(0.0, 5.0) = 1.4;
++uniform float gust : hint_range(0.0, 1.0) = 0.35;
++uniform float bend_from_height : hint_range(0.0, 1.0) = 0.8;
++uniform vec3 albedo_color : source_color = vec3(0.25, 0.55, 0.2);
++
++void vertex() {
++	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
++	float t = TIME * wind_speed;
++	float w = sin(t + wp.x * 0.6 + wp.z * 0.4) * 0.5 + 0.5;
++	w += gust * sin(t * 2.7 + wp.x * 1.3) * 0.5;
++	float h = clamp(UV.y * bend_from_height + (1.0 - bend_from_height), 0.0, 1.0);
++	vec3 dir = normalize(wind_direction);
++	VERTEX.x += dir.x * w * wind_strength * h;
++	VERTEX.z += dir.z * w * wind_strength * h;
++	VERTEX.y -= abs(w) * wind_strength * h * 0.15;
++}
++
++void fragment() {
++	ALBEDO = albedo_color;
++	ROUGHNESS = 0.85;
++}
 diff --git a/modules/gdscript/gdscript.cpp b/modules/gdscript/gdscript.cpp
 index 51b922fe..f0568d63 100644
 --- a/modules/gdscript/gdscript.cpp
@@ -57229,7 +57262,7 @@ index 9f2510bb..8c5164e4 100644
  	}
  }
 diff --git a/servers/rendering/rendering_server.cpp b/servers/rendering/rendering_server.cpp
-index 9fc6102a..a8caa449 100644
+index 9fc6102a..b1c52fb4 100644
 --- a/servers/rendering/rendering_server.cpp
 +++ b/servers/rendering/rendering_server.cpp
 @@ -3686,7 +3686,7 @@ void RenderingServer::init() {
@@ -57250,6 +57283,21 @@ index 9fc6102a..a8caa449 100644
  
  	GLOBAL_DEF(PropertyInfo(Variant::INT, "rendering/camera/depth_of_field/depth_of_field_bokeh_shape", PROPERTY_HINT_ENUM, "Box (Fast),Hexagon (Average),Circle (Slowest)"), 1);
  	GLOBAL_DEF(PropertyInfo(Variant::INT, "rendering/camera/depth_of_field/depth_of_field_bokeh_quality", PROPERTY_HINT_ENUM, "Very Low (Fastest),Low (Fast),Medium (Average),High (Slow)"), 1);
+@@ -3780,11 +3780,12 @@ void RenderingServer::init() {
+ 			mode_hints_metal = String(",").join(mode_hints_arr);
+ 		}
+ 
+-		GLOBAL_DEF(PropertyInfo(Variant::INT, "rendering/scaling_3d/mode", PROPERTY_HINT_ENUM, mode_hints), 0);
++		// ZENIX: FSR 2.2 temporal upscaling on by default (DLSS-like)
++		GLOBAL_DEF(PropertyInfo(Variant::INT, "rendering/scaling_3d/mode", PROPERTY_HINT_ENUM, mode_hints), 2);
+ 		GLOBAL_DEF_NOVAL(PropertyInfo(Variant::INT, "rendering/scaling_3d/mode.ios", PROPERTY_HINT_ENUM, mode_hints_metal), 0);
+ 		GLOBAL_DEF_NOVAL(PropertyInfo(Variant::INT, "rendering/scaling_3d/mode.macos", PROPERTY_HINT_ENUM, mode_hints_metal), 0);
+ 	}
+-	GLOBAL_DEF(PropertyInfo(Variant::FLOAT, "rendering/scaling_3d/scale", PROPERTY_HINT_RANGE, "0.1,2.0,0.0001"), 1.0);
++	GLOBAL_DEF(PropertyInfo(Variant::FLOAT, "rendering/scaling_3d/scale", PROPERTY_HINT_RANGE, "0.1,2.0,0.0001"), 0.77);
+ 	GLOBAL_DEF(PropertyInfo(Variant::FLOAT, "rendering/scaling_3d/fsr_sharpness", PROPERTY_HINT_RANGE, "0,2,0.01"), 0.2f);
+ 
+ 	GLOBAL_DEF(PropertyInfo(Variant::FLOAT, "rendering/textures/default_filters/texture_mipmap_bias", PROPERTY_HINT_RANGE, "-2,2,0.001"), 0.0f);
 diff --git a/version.py b/version.py
 index deccb768..4528f457 100644
 --- a/version.py
