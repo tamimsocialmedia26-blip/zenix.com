@@ -993,7 +993,7 @@ index 4881c732..54efa470 100644
  
  		default: {
 diff --git a/editor/project_manager/project_dialog.cpp b/editor/project_manager/project_dialog.cpp
-index 82a82769..2247d43a 100644
+index 82a82769..ed077759 100644
 --- a/editor/project_manager/project_dialog.cpp
 +++ b/editor/project_manager/project_dialog.cpp
 @@ -247,7 +247,7 @@ void ProjectDialog::_origin_path_changed() {
@@ -1036,6 +1036,19 @@ index 82a82769..2247d43a 100644
  
  			err = cfg->load(project_godot);
  			if (err != OK) {
+@@ -924,7 +924,12 @@ ProjectDialog::ProjectDialog() {
+ 	vcs_metadata_selection->set_custom_minimum_size(Size2(100, 20));
+ 	vcs_metadata_selection->add_item(TTRC("None"), (int)EditorVCSInterface::VCSMetadata::NONE);
+ 	vcs_metadata_selection->add_item(TTRC("Git"), (int)EditorVCSInterface::VCSMetadata::GIT);
++#ifdef ANDROID_ENABLED
++	// ZENIX: no git on Android, so no version control metadata by default.
++	vcs_metadata_selection->select((int)EditorVCSInterface::VCSMetadata::NONE);
++#else
+ 	vcs_metadata_selection->select((int)EditorVCSInterface::VCSMetadata::GIT);
++#endif
+ 	vcs_metadata_selection->set_accessibility_name(TTRC("Version Control Metadata:"));
+ 	default_files_container->add_child(vcs_metadata_selection);
+ 
 diff --git a/editor/project_manager/project_list.cpp b/editor/project_manager/project_list.cpp
 index 5465bf69..4bb9d961 100644
 --- a/editor/project_manager/project_list.cpp
