@@ -342,7 +342,7 @@ index fc768f6f..d17a7791 100644
  		VBoxContainer *vbc = memnew(VBoxContainer);
  		disk_changed->add_child(vbc);
 diff --git a/editor/export/export_template_manager.cpp b/editor/export/export_template_manager.cpp
-index eee7441f..018f0089 100644
+index eee7441f..76ea98ea 100644
 --- a/editor/export/export_template_manager.cpp
 +++ b/editor/export/export_template_manager.cpp
 @@ -668,7 +668,7 @@ void ExportTemplateManager::_fill_template_tree(Tree *p_tree, const HashMap<Temp
@@ -370,7 +370,7 @@ index eee7441f..018f0089 100644
 +#ifdef ANDROID_ENABLED
 +	// ZENIX: copy the export templates bundled in the APK assets on first run.
 +	{
-+		const String dst_dir = EditorPaths::get_singleton()->get_export_templates_dir().path_join(VERSION_FULL_CONFIG);
++		const String dst_dir = EditorPaths::get_singleton()->get_export_templates_dir().path_join(GODOT_VERSION_FULL_CONFIG);
 +		if (!DirAccess::dir_exists_absolute(dst_dir)) {
 +			DirAccess::make_dir_recursive_absolute(dst_dir);
 +			Ref<DirAccess> src = DirAccess::open("assets://zenix_templates");
