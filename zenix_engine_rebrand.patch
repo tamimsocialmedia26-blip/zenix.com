@@ -342,7 +342,7 @@ index fc768f6f..d17a7791 100644
  		VBoxContainer *vbc = memnew(VBoxContainer);
  		disk_changed->add_child(vbc);
 diff --git a/editor/export/export_template_manager.cpp b/editor/export/export_template_manager.cpp
-index eee7441f..76ea98ea 100644
+index eee7441f..d156b1a4 100644
 --- a/editor/export/export_template_manager.cpp
 +++ b/editor/export/export_template_manager.cpp
 @@ -668,7 +668,7 @@ void ExportTemplateManager::_fill_template_tree(Tree *p_tree, const HashMap<Temp
@@ -363,39 +363,7 @@ index eee7441f..76ea98ea 100644
  		}
  	} else {
  		install_button->set_tooltip_text(String());
-@@ -1614,6 +1614,31 @@ void ExportTemplateManager::stop_download() {
- }
- 
- ExportTemplateManager::ExportTemplateManager() {
-+#ifdef ANDROID_ENABLED
-+	// ZENIX: copy the export templates bundled in the APK assets on first run.
-+	{
-+		const String dst_dir = EditorPaths::get_singleton()->get_export_templates_dir().path_join(GODOT_VERSION_FULL_CONFIG);
-+		if (!DirAccess::dir_exists_absolute(dst_dir)) {
-+			DirAccess::make_dir_recursive_absolute(dst_dir);
-+			Ref<DirAccess> src = DirAccess::open("assets://zenix_templates");
-+			if (src.is_valid()) {
-+				src->list_dir_begin();
-+				String f = src->get_next();
-+				while (f != String()) {
-+					if (!src->current_is_dir() && f.ends_with(".apk")) {
-+						Ref<FileAccess> in = FileAccess::open("assets://zenix_templates/" + f, FileAccess::READ);
-+						Ref<FileAccess> out = FileAccess::open(dst_dir.path_join(f), FileAccess::WRITE);
-+						if (in.is_valid() && out.is_valid()) {
-+							out->store_buffer(in->get_buffer(in->get_length()), in->get_length());
-+						}
-+					}
-+					f = src->get_next();
-+				}
-+				src->list_dir_end();
-+			}
-+		}
-+	}
-+#endif
- 	set_title(TTRC("Export Template Manager"));
- 	set_ok_button_text(TTRC("Close"));
- 
-@@ -1649,7 +1674,7 @@ ExportTemplateManager::ExportTemplateManager() {
+@@ -1649,7 +1649,7 @@ ExportTemplateManager::ExportTemplateManager() {
  	tpz_selection_dialog->set_access(FileDialog::ACCESS_FILESYSTEM);
  	tpz_selection_dialog->set_file_mode(FileDialog::FILE_MODE_OPEN_FILE);
  	tpz_selection_dialog->set_current_dir(EDITOR_DEF("_export_template_download_directory", ""));
@@ -404,7 +372,7 @@ index eee7441f..76ea98ea 100644
  	tpz_selection_dialog->connect("file_selected", callable_mp(this, &ExportTemplateManager::_tpz_file_selected));
  	add_child(tpz_selection_dialog);
  
-@@ -1662,12 +1687,12 @@ ExportTemplateManager::ExportTemplateManager() {
+@@ -1662,12 +1662,12 @@ ExportTemplateManager::ExportTemplateManager() {
  	VBoxContainer *side_vb = memnew(VBoxContainer);
  	main_split->add_child(side_vb);
  
@@ -932,7 +900,7 @@ index 8062d2c2..b3f2d892 100644
  		} break;
  		case NOTIFICATION_ENTER_TREE: {
 diff --git a/editor/script/script_create_dialog.cpp b/editor/script/script_create_dialog.cpp
-index 73c8376b..284768a6 100644
+index 73c8376b..7e260d12 100644
 --- a/editor/script/script_create_dialog.cpp
 +++ b/editor/script/script_create_dialog.cpp
 @@ -188,6 +188,14 @@ String ScriptCreateDialog::_adjust_file_path(const String &p_base_path) const {
@@ -944,7 +912,7 @@ index 73c8376b..284768a6 100644
 +		String base_dir = p_base_path.get_base_dir();
 +		String file_name = p_base_path.get_file().get_basename();
 +		const int extra = language_menu != nullptr ? language_menu->get_selected() - ScriptServer::get_language_count() : 0;
-+		String extension = (extra == 1) ? "java" : ((extra == 2) ? "gd" : "cpp");
++		String extension = (extra == 1) ? "java" : "cpp";
 +		return base_dir.path_join(file_name + "." + extension);
 +	}
  
@@ -963,26 +931,11 @@ index 73c8376b..284768a6 100644
  			found = true;
  			match = l == language_menu->get_selected();
  			break;
-@@ -368,6 +380,44 @@ void ScriptCreateDialog::ok_pressed() {
+@@ -368,6 +380,29 @@ void ScriptCreateDialog::ok_pressed() {
  }
  
  void ScriptCreateDialog::_create_new() {
 +	// ZENIX: C++ / Java template files
-+	if (language_menu->get_selected() == ScriptServer::get_language_count() + 2) {
-+		// ZENIX: plain GDScript (.gd) file
-+		String path = file_path->get_text();
-+		if (path.get_extension() != "gd") {
-+			path = path.get_basename() + ".gd";
-+		}
-+		Ref<Script> gd = ScriptServer::get_language(0)->make_template(ScriptLanguage::ScriptTemplate(), path.get_file().get_basename(), parent_name->get_text());
-+		if (gd.is_valid()) {
-+			gd->set_path(ProjectSettings::get_singleton()->localize_path(path));
-+			ResourceSaver::save(gd, path, ResourceSaver::FLAG_CHANGE_PATH);
-+			emit_signal(SNAME("script_created"), gd);
-+		}
-+		hide();
-+		return;
-+	}
 +	if (language_menu->get_selected() >= ScriptServer::get_language_count()) {
 +		const bool is_cpp = language_menu->get_selected() == ScriptServer::get_language_count();
 +		String path = file_path->get_text();
@@ -1008,7 +961,7 @@ index 73c8376b..284768a6 100644
  	Ref<Script> scr;
  
  	const ScriptLanguage::ScriptTemplate sinfo = _get_current_template();
-@@ -418,6 +468,17 @@ void ScriptCreateDialog::_load_exist() {
+@@ -418,6 +453,17 @@ void ScriptCreateDialog::_load_exist() {
  void ScriptCreateDialog::_language_changed(int l) {
  	language = ScriptServer::get_language(l);
  	if (language == nullptr) {
@@ -1026,7 +979,7 @@ index 73c8376b..284768a6 100644
  		return;
  	}
  
-@@ -470,7 +531,12 @@ void ScriptCreateDialog::_browse_path(bool browse_parent, bool p_save) {
+@@ -470,7 +516,12 @@ void ScriptCreateDialog::_browse_path(bool browse_parent, bool p_save) {
  	file_browse->set_customization_flag_enabled(FileDialog::CUSTOMIZATION_OVERWRITE_WARNING, false);
  
  	file_browse->clear_filters();
@@ -1040,14 +993,13 @@ index 73c8376b..284768a6 100644
  
  	file_browse->set_current_path(file_path->get_text());
  	file_browse->popup_file_dialog();
-@@ -901,6 +967,11 @@ ScriptCreateDialog::ScriptCreateDialog() {
+@@ -901,6 +952,10 @@ ScriptCreateDialog::ScriptCreateDialog() {
  			default_language = i;
  		}
  	}
 +	// ZENIX: extra script language templates (C++ / Java)
 +	language_menu->add_item("C++");
 +	language_menu->add_item("Java");
-+	language_menu->add_item("GDScript (.gd)");
 +
  	if (ScriptServer::get_language_count() == 0) {
  		// Edge Case 1: No scripting languages exist at all.
